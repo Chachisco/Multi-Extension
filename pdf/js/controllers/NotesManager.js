@@ -1,6 +1,7 @@
 import { StickyNote } from '../models/Note.js';
 import { FreeTextBox } from '../models/TextBox.js';
 import { storageService } from '../services/StorageService.js';
+import { logger } from '../services/LoggerService.js';
 
 export class NotesManager extends EventTarget {
     constructor(documentId, history, storage = storageService) {
@@ -56,7 +57,7 @@ export class NotesManager extends EventTarget {
         if (!note) return false;
 
         updaterFn(note);
-        await this.storage.savePageItems(this.filename, pageNum, 'notes', notes);
+        await this.storage.savePageItems(this.documentId, pageNum, 'notes', notes);
         
         this._emitNotesChange(false);
         return true;
