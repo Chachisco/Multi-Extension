@@ -37,6 +37,7 @@ export class ShortcutManager {
         this._initListeners();
     }
 
+    // futuramente:
     // importShortcuts
     // updateShortcuts
     // exportShortcuts or updateFile
@@ -45,12 +46,12 @@ export class ShortcutManager {
         // 1. Pressed keys
         window.addEventListener('keydown', e => this._handleKeyDown(e), { capture: true });
 
-        // 2. Rastreamento da tecla Shift (usada para Shift+Click em links/preview)
+        // 2. track of shift key
         window.addEventListener('keydown', e => { if (e.key === 'Shift') this.isShiftPressed = true; });
         window.addEventListener('keyup', e => { if (e.key === 'Shift') this.isShiftPressed = false; });
         window.addEventListener('blur', () => { this.isShiftPressed = false; });
 
-        // 3. Zoom com a Roda do Rato (Ctrl + Wheel)
+        // 3. Zoom with scroll wheel
         window.addEventListener('wheel', e => {
             if (e.ctrlKey) {
                 e.preventDefault();
@@ -73,7 +74,7 @@ export class ShortcutManager {
             return;
         }
 
-        // Ignora atalhos globais se o utilizador estiver a escrever num input/textarea
+        //ignore keybinds if user is writing 
         const active = document.activeElement;
         const isTyping = active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA' || active?.isContentEditable;
         if (isTyping) {
@@ -83,10 +84,23 @@ export class ShortcutManager {
 
         const pressedKey = e.key.toLowerCase();
         const binding = this.bindings.find(b => {
+            const hasCtrl = e.ctrlKey || e.metaKey;
+            
             const matchesKey = b.key.toLowerCase() === pressedKey;
-            const matchesCtrl = b.ctrl ? (e.ctrlKey || e.metaKey) : (!b.ctrl || (!e.ctrlKey && !e.metaKey));
+            const matchesCtrl = b.ctrl !== undefined ? b.ctrl === hasCtrl : !hasCtrl;
             const matchesShift = b.shift !== undefined ? b.shift === e.shiftKey : true;
-            const matchesAlt = b.alt !== undefined ? b.alt === e.altKey : true;
+            const matchesAlt = b.alt !== undefined ? b.alt === e.altKey : !e.altKey;
+
+            if (matchesKey) {
+                const pressedCombo = `${hasCtrl ? 'Ctrl+' : ''}${e.altKey ? 'Alt+' : ''}${e.shiftKey ? 'Shift+' : ''}${pressedKey.toUpperCase()}`;
+                const targetCombo = `${b.ctrl ? 'Ctrl+' : ''}${b.alt ? 'Alt+' : ''}${b.shift ? 'Shift+' : ''}${b.key.toUpperCase()}`;
+
+                logger.info(
+                    `Keybind: [${pressedCombo}]; Target: [${targetCombo}];`,
+                    `Key: ${matchesKey} | Ctrl: ${matchesCtrl} | Alt: ${matchesAlt} | Shift: ${matchesShift}`,
+                    true
+                );
+            }
             return matchesKey && matchesCtrl && matchesShift && matchesAlt;
         });
 
