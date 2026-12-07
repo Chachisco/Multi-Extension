@@ -118,6 +118,9 @@ export class Overlays {
         document.addEventListener('pointerdown', e => {
             if (e.target.closest('.pdf-selection-toolbar, .free-text-box, .pdf-bookmark-icon')) return;
             this._clearSelection();
+            if (!e.target.closest('.textLayer')) {
+                window.getSelection()?.removeAllRanges();
+            }
             if (e.target.closest('.sticky-note')) return;
             document.querySelectorAll('.sticky-note.active:not(.pinned)').forEach(note => note.classList.remove('active'));
         });
@@ -144,6 +147,12 @@ export class Overlays {
         window.addEventListener('textboxes-updated', event => {
             if (event.detail?.shouldRefresh) {
                 this._refreshPageOverlays('textboxes').catch(error => logger.error('Não foi possível atualizar as caixas de texto visíveis.', error));
+            }
+        });
+        // event for hiding floating menu when esc clicked
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !this.selectionToolbar.element.hidden) {
+                this.selectionToolbar.hide();
             }
         });
     }
