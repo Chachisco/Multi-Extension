@@ -1,9 +1,9 @@
 {
   "tab_outline": { "message": "Índice" },
   "tab_thumbnails": { "message": "Páginas" },
-  "tab_figures": { "message": "Figuras/Tabelas" },
+  "tab_figures": { "message": "Figuras & Tabelas" },
   "tab_refs": { "message": "Bibliografia" },
-  "tab_bookmarks": { "message": "Marcadores (Bookmarks)" },
+  "tab_bookmarks": { "message": "Marcadores" },
   "btn_sidebar_side": { "message": "Mudar lado (M)" },
   "btn_close_sidebar": { "message": "Fechar índice" },
 

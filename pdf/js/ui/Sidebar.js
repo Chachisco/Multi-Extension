@@ -15,27 +15,58 @@ export class Sidebar {
         this.btnToggle = document.getElementById('btn-toggle-sidebar');
         this.btnClose = document.getElementById('btn-close-sidebar');
         this.btnSide = document.getElementById('btn-sidebar-side');
+        this.btnHome = document.getElementById('btn-sidebar-home');
+        this.btnDropdown = document.getElementById('btn-sidebar-dropdown');
+        this.activeTitle = document.getElementById('sidebar-active-title');
 
-        // Separadores (Tabs)
-        this.tabOutline = document.getElementById('tab-outline');
-        this.tabThumbnails = document.getElementById('tab-thumbnails');
-        this.tabFigures = document.getElementById('tab-figures');
-        this.tabRefs = document.getElementById('tab-refs');
-        this.tabBookmarks = document.getElementById('tab-bookmarks');
+        this._setupSidebarResizer();
 
-        // Vistas de Conteúdo (Views)
+        this.viewHome = document.getElementById('home-view');
         this.viewOutline = document.getElementById('outline-view');
         this.viewThumbnails = document.getElementById('thumbnails-view');
         this.viewFigures = document.getElementById('figures-view');
         this.viewRefs = document.getElementById('refs-view');
         this.viewBookmarks = document.getElementById('bookmarks-view');
 
+        this.views = {
+            home: {
+                el: document.getElementById('home-view'),
+                title: t('sidebar_home', 'Menu Principal'),
+                load: () => this.renderHomeView()
+            },
+            outline: {
+                el: document.getElementById('outline-view'),
+                title: t('tab_outline', 'Índice'),
+                load: () => !this.outlineLoaded && this.loadOutline()
+            },
+            thumbnails: {
+                el: document.getElementById('thumbnails-view'),
+                title: t('tab_thumbnails', 'Miniaturas'),
+                load: () => !this.thumbnailsRendered && this.renderThumbnails()
+            },
+            figures: {
+                el: document.getElementById('figures-view'),
+                title: t('tab_figures', 'Figuras & Tabelas'),
+                load: () => this.renderFiguresList()
+            },
+            refs: {
+                el: document.getElementById('refs-view'),
+                title: t('tab_refs', 'Bibliografia'),
+                load: () => !this.biblioLoaded && this.loadBibliography()
+            },
+            bookmarks: {
+                el: document.getElementById('bookmarks-view'),
+                title: t('tab_bookmarks', 'Marcadores'),
+                load: () => this.renderBookmarksList()
+            }
+        };
+
         // Estados de Cache
         this.thumbnailsRendered = false;
         this.thumbnailObserver = null;
         this.biblioLoaded = false;
         this.outlineLoaded = false;
-        this.bookmarksRenderId = 0;
+        this.currentTab = 'home';
 
         this._initEvents();
     }
@@ -46,30 +77,17 @@ export class Sidebar {
         if (this.btnClose) this.btnClose.onclick = () => this.toggle();
         if (this.btnSide) this.btnSide.onclick = () => this.toggleSide();
 
-        // 2. Cliques nos Separadores
-        this.tabOutline?.addEventListener('click', () => {
-            this._switchTab(this.tabOutline, this.viewOutline);
-            if (!this.outlineLoaded) this.loadOutline();
+        this.btnHome?.addEventListener('click', () => {
+            this.openTab('home');
         });
 
-        this.tabThumbnails?.addEventListener('click', () => {
-            this._switchTab(this.tabThumbnails, this.viewThumbnails);
-            if (!this.thumbnailsRendered) this.renderThumbnails();
-        });
-
-        this.tabFigures?.addEventListener('click', () => {
-            this._switchTab(this.tabFigures, this.viewFigures);
-            this.renderFiguresList();
-        });
-
-        this.tabRefs?.addEventListener('click', () => {
-            this._switchTab(this.tabRefs, this.viewRefs);
-            if (!this.biblioLoaded) this.loadBibliography();
-        });
-
-        this.tabBookmarks?.addEventListener('click', () => {
-            this._switchTab(this.tabBookmarks, this.viewBookmarks);
-            this.renderBookmarksList();
+        // 2. Clicar em qualquer Cartão da Home (ou futuro item de Dropdown):
+        this.sidebarEl.addEventListener('click', e => {
+            const card = e.target.closest('[data-target]');
+            if (card) {
+                const target = card.dataset.target; // 'outline', 'figures', etc.
+                this.openTab(target);
+            }
         });
 
         // 3. Eventos globais da aplicação
@@ -91,14 +109,24 @@ export class Sidebar {
     // =========================================================================
     // NAVEGAÇÃO E POSICIONAMENTO DA SIDEBAR
     // =========================================================================
-    _switchTab(activeTab, activeView) {
-        [this.tabOutline, this.tabThumbnails, this.tabFigures, this.tabRefs, this.tabBookmarks]
-            .forEach(t => t?.classList.remove('active'));
-        [this.viewOutline, this.viewThumbnails, this.viewFigures, this.viewRefs, this.viewBookmarks]
-            .forEach(v => v?.classList.add('hidden'));
+    openTab(targetName) {
+        const target = this.views[targetName];
+        if (!target) return;
 
-        activeTab?.classList.add('active');
-        activeView?.classList.remove('hidden');
+        // 1. Esconde todas as vistas
+        Object.values(this.views).forEach(v => v.el?.classList.add('hidden'));
+
+        // 2. Mostra a vista selecionada
+        target.el?.classList.remove('hidden');
+
+        // 3. Atualiza o título no cabeçalho
+        if (this.activeTitle) {
+            this.activeTitle.textContent = target.title;
+        }
+
+        // 4. Carrega os dados dessa vista
+        target.load();
+        this.currentTab = targetName;
     }
 
     toggle() {
@@ -146,6 +174,60 @@ export class Sidebar {
         else if (this.tabFigures?.classList.contains('active')) this.renderFiguresList();
         else if (this.tabRefs?.classList.contains('active')) this.loadBibliography();
         else if (this.tabBookmarks?.classList.contains('active')) this.renderBookmarksList();
+    }
+    _setupSidebarResizer() {
+        const resizer = this.sidebarEl.querySelector('.sidebar-resizer');
+        if (!resizer) return;
+
+        let isResizing = false;
+        let startX = 0;
+        let startWidth = 260;
+
+        resizer.addEventListener('mousedown', e => {
+            e.preventDefault();
+            isResizing = true;
+            startX = e.clientX;
+            startWidth = this.sidebarEl.getBoundingClientRect().width;
+
+            resizer.classList.add('is-resizing');
+            document.body.style.cursor = 'ew-resize';
+            document.body.style.userSelect = 'none';
+            this.sidebarEl.style.transition = 'none';
+        });
+
+        window.addEventListener('mousemove', e => {
+            if (!isResizing) return;
+
+            const isLeft = this.sidebarEl.classList.contains('pos-left');
+            const deltaX = isLeft ? (e.clientX - startX) : (startX - e.clientX);
+
+            const newWidth = Math.max(200, Math.min(650, startWidth + deltaX));
+
+            document.documentElement.style.setProperty('--sidebar-width', `${newWidth}px`);
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (!isResizing) return;
+            isResizing = false;
+
+            resizer.classList.remove('is-resizing');
+            document.body.style.cursor = '';
+            document.body.style.userSelect = '';
+
+            this.sidebarEl.style.transition = 'transform 0.3s ease';
+        });
+    }
+
+    renderHomeView() {
+        const session = this.state.currentSession;
+        const titleEl = document.getElementById('home-doc-title');
+        const detailsEl = document.getElementById('home-doc-details');
+
+        if (session && titleEl && detailsEl) {
+            titleEl.textContent = session.filename || 'Documento';
+            const numPages = session.pdfDoc?.numPages || 0;
+            detailsEl.textContent = `${numPages} ${t('pages', 'Páginas')}`;
+        }
     }
 
     // =========================================================================

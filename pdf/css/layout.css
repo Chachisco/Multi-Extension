@@ -236,9 +236,37 @@ body.sidebar-open-left #notes-sidebar {
     height: 20px !important; 
     border-radius: 50% !important; 
     padding: 0 !important; 
-    margin: 2px 0 !important; /* Aproxima as cores umas das outras */
+    margin: 2px 0 !important;
 }
 .opt-color.active, .opt-text-color.active { 
     border: 2px solid white !important; 
     transform: scale(1.15); 
+}
+
+:root {
+    --sidebar-width: 260px;
+}
+
+body.sidebar-open-left #viewport {
+    width: calc(100vw - var(--sidebar-width) - 40px);
+    left: calc(var(--sidebar-width) + 40px);
+}
+
+body.sidebar-open-right #viewport {
+    width: calc(100vw - var(--sidebar-width) - 40px);
+    left: 40px;
+}
+
+body.sidebar-open-left #lateral-slider {
+    left: calc(var(--sidebar-width) + 14px);
+    width: calc(100vw - var(--sidebar-width) - 34px);
+}
+
+body.sidebar-open-right #lateral-slider {
+    left: 14px;
+    width: calc(100vw - var(--sidebar-width) - 34px);
+}
+
+body.sidebar-open-left #notes-sidebar {
+    left: calc(var(--sidebar-width) + 40px);
 }
