@@ -18,7 +18,7 @@
     <div id="pdf-sidebar" class="pos-left closed">
         <div class="sidebar-resizer"></div>
         <div class="sidebar-tabs">
-            <button id="btn-sidebar-home" class="sidebar-header-btn" title="Menu Principal">
+            <button id="btn-sidebar-home" class="sidebar-header-btn" data-i18n-title="sidebar_home" title="Menu Principal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                     <polyline points="9 22 9 12 15 12 15 22"/>
@@ -27,21 +27,23 @@
 
             <!-- Dropdown para mudar de aba -->
             <div class="sidebar-dropdown-wrapper">
-                <button id="btn-sidebar-dropdown" class="sidebar-dropdown-trigger" title="Mudar de Aba" aria-expanded="false">
-                    <span id="sidebar-active-title">Menu Principal</span>
+                <button id="btn-sidebar-dropdown" class="sidebar-dropdown-trigger" data-i18n-title="sidebar_switch_tab" title="Mudar de Aba" aria-expanded="false">
+                    <span id="sidebar-active-title" data-i18n="sidebar_home">Menu Principal</span>
                     <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="6 9 12 15 18 9"/>
                     </svg>
                 </button>
                 <div id="sidebar-dropdown-menu" class="sidebar-dropdown-menu hidden">
-                    <button class="sidebar-dropdown-item active" data-target="home">Menu Principal</button>
+                    <button class="sidebar-dropdown-item active" data-target="home" data-i18n="sidebar_home">Menu Principal</button>
                     <div class="sidebar-dropdown-divider"></div>
-                    <button class="sidebar-dropdown-item" data-target="outline">Índice</button>
-                    <button class="sidebar-dropdown-item" data-target="thumbnails">Miniaturas</button>
-                    <button class="sidebar-dropdown-item" data-target="figures">Figuras &amp; Tabelas</button>
-                    <button class="sidebar-dropdown-item" data-target="refs">Bibliografia</button>
-                    <button class="sidebar-dropdown-item" data-target="bookmarks">Marcadores</button>
-                    <button class="sidebar-dropdown-item" data-target="latex">Símbolos LaTeX</button>
+                    <button class="sidebar-dropdown-item" data-target="outline" data-i18n="tab_outline">Índice</button>
+                    <button class="sidebar-dropdown-item" data-target="thumbnails" data-i18n="tab_thumbnails">Miniaturas</button>
+                    <button class="sidebar-dropdown-item" data-target="figures" data-i18n="tab_figures">Figuras &amp; Tabelas</button>
+                    <button class="sidebar-dropdown-item" data-target="refs" data-i18n="tab_refs">Bibliografia</button>
+                    <button class="sidebar-dropdown-item" data-target="bookmarks" data-i18n="tab_bookmarks">Marcadores</button>
+                    <button class="sidebar-dropdown-item" data-target="latex" data-i18n="tab_latex">Símbolos LaTeX</button>
+                    <div class="sidebar-dropdown-divider"></div>
+                    <button class="sidebar-dropdown-item" data-target="settings" data-i18n="tab_settings">Definições</button>
                 </div>
             </div>
 
@@ -138,8 +140,18 @@
                             </svg>
                         </div>
                         <div class="home-card-info">
-                            <strong>Símbolos LaTeX</strong>
-                            <span>Inserir caracteres (/alpha, /sum...) nas notas</span>
+                            <strong data-i18n="tab_latex">Símbolos LaTeX</strong>
+                            <span data-i18n="home_latex_desc">Inserir caracteres (\alpha, \sum...) nas notas</span>
+                        </div>
+                    </div>
+
+                    <div class="home-card" data-target="settings" role="button" tabindex="0">
+                        <div class="home-card-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        </div>
+                        <div class="home-card-info">
+                            <strong data-i18n="tab_settings">Definições</strong>
+                            <span data-i18n="home_settings_desc">Preferências gerais e padrões de extração</span>
                         </div>
                     </div>
                 </div>
@@ -200,31 +212,30 @@
             <!-- SÍMBOLOS LATEX -->
             <div id="latex-view" class="hidden">
                 <div class="latex-toolbar">
-                    <input type="text" id="latex-search" placeholder="Pesquisar (ex: alpha, sum)..." autocomplete="off">
+                    <input type="text" id="latex-search" data-i18n-placeholder="latex_search_placeholder" placeholder="Pesquisar (ex: alpha, sum, seta)..." autocomplete="off">
                     <select id="latex-category">
-                        <option value="all">Todos</option>
-                        <option value="greek">Gregas</option>
-                        <option value="operators">Operadores</option>
-                        <option value="relations">Relações</option>
-                        <option value="arrows">Setas</option>
-                        <option value="logic">Lógica &amp; Conjuntos</option>
+                        <option value="all" data-i18n="latex_cat_all">Todos</option>
+                        <option value="greek" data-i18n="cat_greek">Letras Gregas</option>
+                        <option value="operators" data-i18n="cat_operators">Operadores &amp; Cálculo</option>
+                        <option value="relations" data-i18n="cat_relations">Relações</option>
+                        <option value="logic" data-i18n="cat_logic">Lógica &amp; Conjuntos</option>
+                        <option value="arrows" data-i18n="cat_arrows">Setas</option>
+                        <option value="sets" data-i18n="cat_sets">Conjuntos Numéricos &amp; Geometria</option>
                     </select>
                 </div>
                 <div id="latex-symbols-container"></div>
             </div>
 
-            <!-- DEFINIÇÕES (PLACEHOLDER PARA AS ABAS) -->
+            <!-- DEFINIÇÕES (GERAIS E POR ABA) -->
             <div id="settings-view" class="hidden">
                 <div class="settings-header-bar">
-                    <button id="btn-settings-back" class="settings-back-btn" title="Voltar">
+                    <button id="btn-settings-back" class="settings-back-btn" data-i18n-title="btn_back" title="Voltar">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                        <span>Voltar</span>
+                        <span data-i18n="btn_back">Voltar</span>
                     </button>
-                    <span id="settings-context-title">Definições</span>
+                    <span id="settings-context-title" data-i18n="tab_settings">Definições</span>
                 </div>
-                <div id="settings-view-body" class="settings-placeholder-body">
-                    <p>Opções desta aba em construção.</p>
-                </div>
+                <div id="settings-view-body" class="settings-body"></div>
             </div>
         </div>
     </div>

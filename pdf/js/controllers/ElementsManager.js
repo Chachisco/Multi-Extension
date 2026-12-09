@@ -1,6 +1,7 @@
 import { PdfElement, ElementType } from '../models/PdfElement.js';
 import { storageService } from '../services/StorageService.js';
 import { pdfParser } from '../services/PdfParser.js';
+import { parserSettingsService } from '../services/ParserSettingsService.js';
 
 
 export class ElementsManager extends EventTarget {
@@ -20,8 +21,9 @@ export class ElementsManager extends EventTarget {
         this._emitChange();
     }
 
-    async loadAutomaticElements(pdfDoc) {
-        const detected = await pdfParser.extractElements(pdfDoc);
+    async loadAutomaticElements(pdfDoc, settingsOverride = null) {
+        const settings = settingsOverride || await parserSettingsService.getEffectiveSettings(this.documentId);
+        const detected = await pdfParser.extractElements(pdfDoc, { settings });
         this.setAutomaticElements(detected);
         return detected;
     }

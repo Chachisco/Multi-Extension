@@ -85,8 +85,9 @@ export class Overlays {
         this.currentDrawingPage = null;
         this.pendingDrawingStrokes = new Map();
 
-        // Caixa de texto ativa
+        // Caixa de texto ativa e último editor focado (para inserção de símbolos LaTeX)
         this.activeTextBox = null;
+        this.lastEditableTarget = null;
         this.selectionToolbar = new SelectionToolbar();
         this.selectedObject = null;
         this.annotationElements = new WeakMap();
@@ -116,7 +117,7 @@ export class Overlays {
         });
         this.container.addEventListener('mouseup', e => this._handleModifiedPageClick(e));
         document.addEventListener('pointerdown', e => {
-            if (e.target.closest('.pdf-selection-toolbar, .free-text-box, .pdf-bookmark-icon')) return;
+            if (e.target.closest('.pdf-selection-toolbar, .free-text-box, .pdf-bookmark-icon, #latex-view')) return;
             this._clearSelection();
             if (!e.target.closest('.textLayer')) {
                 window.getSelection()?.removeAllRanges();
@@ -125,8 +126,10 @@ export class Overlays {
             document.querySelectorAll('.sticky-note.active:not(.pinned)').forEach(note => note.classList.remove('active'));
         });
         window.addEventListener('create-sticky-note', () => this.createStickyNote());
+        window.addEventListener('insert-latex-symbol', e => this._handleInsertLatexSymbol(e));
         window.addEventListener('session-changed', () => {
             this.eraserController.cancel();
+            this.lastEditableTarget = null;
             document.querySelectorAll('.sticky-note.active:not(.pinned)').forEach(note => note.classList.remove('active'));
         });
         this.state.addEventListener('tools-deactivated', () => this.eraserController.cancel());
@@ -278,9 +281,34 @@ export class Overlays {
         };
 
         // Edição de Texto e Rich Text
-        editor.onfocus = () => { if (!note.isLocked) editor.innerText = editor.dataset.raw; };
+        const rememberNoteTarget = () => {
+            if (note.isLocked) return;
+            this.lastEditableTarget = {
+                type: 'note',
+                el,
+                editor,
+                pageNum,
+                note,
+                caretOffset: this._getContentEditableCaretOffset(editor)
+            };
+        };
+
+        editor.onfocus = () => {
+            if (!note.isLocked) {
+                editor.innerText = editor.dataset.raw;
+                rememberNoteTarget();
+            }
+        };
+        editor.addEventListener('input', () => {
+            if (note.isLocked) return;
+            editor.dataset.raw = editor.innerText;
+            rememberNoteTarget();
+        });
+        editor.addEventListener('keyup', rememberNoteTarget);
+        editor.addEventListener('mouseup', rememberNoteTarget);
         editor.onblur = () => {
             if (note.isLocked) return;
+            rememberNoteTarget();
             editor.dataset.raw = editor.innerText;
             editor.innerHTML = parseRichText(editor.dataset.raw);
             manager.updateNote(pageNum, note.id, n => {
@@ -428,7 +456,23 @@ export class Overlays {
             return saveQueue;
         };
 
-        textarea.addEventListener('input', save);
+        const rememberTextBoxTarget = () => {
+            this.lastEditableTarget = {
+                type: 'textbox',
+                el,
+                textarea,
+                selectionStart: textarea.selectionStart ?? textarea.value.length,
+                selectionEnd: textarea.selectionEnd ?? textarea.value.length
+            };
+        };
+
+        textarea.addEventListener('focus', rememberTextBoxTarget);
+        textarea.addEventListener('keyup', rememberTextBoxTarget);
+        textarea.addEventListener('mouseup', rememberTextBoxTarget);
+        textarea.addEventListener('input', () => {
+            rememberTextBoxTarget();
+            save();
+        });
         const resizeObserver = new ResizeObserver(() => save());
         resizeObserver.observe(el);
 
@@ -490,6 +534,7 @@ export class Overlays {
         };
 
         textarea.onblur = async () => {
+            rememberTextBoxTarget();
             el.classList.remove('is-editing');
             if (!box.isWidget) {
                 display.innerHTML = box.text ? parseRichText(box.text) : '';
@@ -1655,6 +1700,193 @@ export class Overlays {
             document.addEventListener('mousemove', onMouseMove);
             document.addEventListener('mouseup', onMouseUp);
         };
+    }
+
+    // =========================================================================
+    // 10. INSERÇÃO DE SÍMBOLOS LATEX EM NOTAS E CAIXAS DE TEXTO
+    // =========================================================================
+    _handleInsertLatexSymbol(event) {
+        const text = event.detail?.text;
+        if (!text) return;
+
+        const active = document.activeElement;
+
+        // 1. Editor de sticky note atualmente focado
+        if (active?.classList?.contains('note-editor') && active.isContentEditable) {
+            this._insertIntoNoteEditor(active, text, true);
+            event.detail.handled = true;
+            return;
+        }
+
+        // 2. Caixa de texto livre atualmente focada
+        if (active?.classList?.contains('free-text-input')) {
+            this._insertIntoTextarea(active, text);
+            event.detail.handled = true;
+            return;
+        }
+
+        // 3. Último editor focado (ex: utilizador pesquisou no #latex-search com a nota aberta)
+        const target = this.lastEditableTarget;
+        if (target?.type === 'note' && target.el?.isConnected && target.el.classList.contains('active') && !target.note?.isLocked) {
+            const savedOffset = target.caretOffset;
+            target.editor.focus();
+            this._setContentEditableCaretOffset(target.editor, savedOffset);
+            this._insertIntoNoteEditor(target.editor, text, true);
+            event.detail.handled = true;
+            return;
+        }
+
+        if (target?.type === 'textbox' && target.el?.isConnected &&
+            (target.el.classList.contains('is-selected') || target.el.classList.contains('is-editing') || target.el.classList.contains('is-widget'))) {
+            target.el.classList.add('is-editing');
+            target.textarea.style.display = 'block';
+            target.textarea.focus();
+            this._insertIntoTextarea(target.textarea, text, target.selectionStart, target.selectionEnd);
+            event.detail.handled = true;
+            return;
+        }
+
+        // 4. Fallback: se existir alguma sticky note aberta e destrancada na página
+        const openNoteEl = document.querySelector('.sticky-note.active:not(.locked)');
+        const openEditor = openNoteEl?.querySelector('.note-editor');
+        if (openEditor && openEditor.isContentEditable) {
+            openEditor.focus();
+            this._setContentEditableCaretOffset(openEditor, openEditor.innerText.length);
+            this._insertIntoNoteEditor(openEditor, text, true);
+            event.detail.handled = true;
+        }
+    }
+
+    _insertIntoNoteEditor(editor, text, persist = true) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+            const range = sel.getRangeAt(0);
+            range.deleteContents();
+            const textNode = document.createTextNode(text);
+            range.insertNode(textNode);
+            range.setStartAfter(textNode);
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        } else {
+            const textNode = document.createTextNode(text);
+            editor.appendChild(textNode);
+            const range = document.createRange();
+            range.setStartAfter(textNode);
+            range.collapse(true);
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+        }
+
+        editor.dataset.raw = editor.innerText;
+
+        const noteEl = editor.closest('.sticky-note');
+        const pageWrapper = editor.closest('.page-wrapper');
+        const noteId = noteEl?.dataset.noteId;
+        const pageNum = Number(pageWrapper?.dataset.pageNumber);
+        const manager = this.state.currentSession?.notes;
+
+        if (this.lastEditableTarget?.editor === editor) {
+            this.lastEditableTarget.caretOffset = this._getContentEditableCaretOffset(editor);
+        }
+
+        if (persist && manager && noteId && Number.isInteger(pageNum) && pageNum > 0) {
+            manager.updateNote(pageNum, noteId, n => {
+                n.text = editor.dataset.raw;
+                n.width = editor.style.width;
+                n.height = editor.style.height;
+            });
+        }
+    }
+
+    _insertIntoTextarea(textarea, text, forcedStart = null, forcedEnd = null) {
+        const start = forcedStart !== null ? forcedStart : (textarea.selectionStart ?? textarea.value.length);
+        const end = forcedEnd !== null ? forcedEnd : (textarea.selectionEnd ?? start);
+        textarea.setRangeText(text, start, end, 'end');
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    _getContentEditableCaretOffset(editor) {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) {
+            return editor.innerText.length;
+        }
+        const range = sel.getRangeAt(0);
+        const preRange = document.createRange();
+        preRange.selectNodeContents(editor);
+        preRange.setEnd(range.startContainer, range.startOffset);
+
+        const frag = preRange.cloneContents();
+        let offset = 0;
+        let seenBlock = false;
+        const walk = node => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                offset += node.nodeValue.length;
+                return;
+            }
+            if (node.nodeType === Node.ELEMENT_NODE) {
+                const tag = node.tagName;
+                if (tag === 'BR') {
+                    offset += 1;
+                    return;
+                }
+                if ((tag === 'DIV' || tag === 'P') && seenBlock) {
+                    offset += 1;
+                }
+                if (tag === 'DIV' || tag === 'P') seenBlock = true;
+            }
+            node.childNodes.forEach(walk);
+        };
+        frag.childNodes.forEach(walk);
+        return offset;
+    }
+
+    _setContentEditableCaretOffset(editor, targetOffset) {
+        const sel = window.getSelection();
+        if (!sel) return;
+
+        const maxLen = editor.innerText.length;
+        let remaining = Math.max(0, Math.min(Number(targetOffset) || 0, maxLen));
+        const range = document.createRange();
+        let placed = false;
+
+        const walk = node => {
+            if (placed) return;
+            if (node.nodeType === Node.TEXT_NODE) {
+                if (remaining <= node.nodeValue.length) {
+                    range.setStart(node, remaining);
+                    range.collapse(true);
+                    placed = true;
+                    return;
+                }
+                remaining -= node.nodeValue.length;
+                return;
+            }
+            if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR') {
+                if (remaining === 0) {
+                    range.setStartBefore(node);
+                    range.collapse(true);
+                    placed = true;
+                    return;
+                }
+                remaining -= 1;
+                return;
+            }
+            for (const child of node.childNodes) {
+                walk(child);
+                if (placed) return;
+            }
+        };
+
+        walk(editor);
+
+        if (!placed) {
+            range.selectNodeContents(editor);
+            range.collapse(false);
+        }
+
+        sel.removeAllRanges();
+        sel.addRange(range);
     }
 }
 

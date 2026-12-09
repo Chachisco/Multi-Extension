@@ -4,13 +4,18 @@ import { logger } from '../services/LoggerService.js';
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const SORTED_SYMBOLS = [...LATEX_SYMBOLS]
+const SORTED_SYMBOLS = LATEX_SYMBOLS
+    .flatMap(s => [s.cmd, ...(s.cmd_alt || [])].map(cmd => ({ cmd, char: s.char })))
     .sort((a, b) => b.cmd.length - a.cmd.length)
-    .map(s => ({
-        cmd: s.cmd,
-        regex: new RegExp(escapeRegExp(escapeHtml(s.cmd)), 'g'),
-        char: s.char
-    }));
+    .map(({ cmd, char }) => {
+        const escaped = escapeRegExp(escapeHtml(cmd));
+        const needsLetterBoundary = /[a-zA-Z]$/.test(cmd);
+        return {
+            cmd,
+            regex: new RegExp(needsLetterBoundary ? `${escaped}(?![a-zA-Z])` : escaped, 'g'),
+            char
+        };
+    });
 
 export function parseRichText(str) {
     if (!str) return '';
@@ -40,17 +45,7 @@ export function parseRichText(str) {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
-    // Arrows and logic
-    html = html.replace(/&lt;=&gt;/g, '⇔')
-               .replace(/=&gt;/g, '⇒')
-               .replace(/&lt;-/g, '←')
-               .replace(/-&gt;/g, '→')
-               .replace(/&gt;=/g, '≥')
-               .replace(/&lt;=/g, '≤')
-               .replace(/!=/g, '≠')
-               .replace(/~=/g, '≈')
-               .replace(/\\\+-/g, '±');
-
+    // Símbolos LaTeX (\alpha, \sum, \->, etc.) — antes dos atalhos simples para não deixar '\' soltos
     SORTED_SYMBOLS.forEach(({ cmd, regex, char }) => {
         let count = 0;
         html = html.replace(regex, () => {
@@ -63,6 +58,18 @@ export function parseRichText(str) {
         }
     });
 
+    // Arrows and logic (atalhos sem barra)
+    html = html.replace(/&lt;=&gt;/g, '⇔')
+               .replace(/=&gt;/g, '⇒')
+               .replace(/&lt;-&gt;/g, '↔')
+               .replace(/&lt;-/g, '←')
+               .replace(/-&gt;/g, '→')
+               .replace(/&gt;=/g, '≥')
+               .replace(/&lt;=/g, '≤')
+               .replace(/!=/g, '≠')
+               .replace(/~=/g, '≈')
+               .replace(/\\\+-/g, '±');
+
     // Markdown Basic
     html = html.replace(/__(?!\s)(.*?)(?<!\s)__/g, '<u>$1</u>');
     html = html.replace(/\*\*(?!\s)(.*?)(?<!\s)\*\*/g, '<strong>$1</strong>');
@@ -71,7 +78,7 @@ export function parseRichText(str) {
     html = html.replace(/\[ \]/g, '<input type="checkbox" disabled style="margin: 0 4px 0 0; vertical-align: middle;">');
     html = html.replace(/\[[xX]\]/g, '<input type="checkbox" checked disabled style="margin: 0 4px 0 0; vertical-align: middle;">');
 
-    const base = '([a-zA-Z0-9α-ωΑ-Ω)\\]])';
+    const base = '((?:<\\/(?:sub|sup)>)|[a-zA-Z0-9α-ωΑ-Ω∑∏∫∬∮ℝℕℤℚℂ∂∇)\\]])';
 
     // LaTeX normal with {}: x_{i,t} ou a^{fk}_{nk}
     html = html.replace(new RegExp(base + '_\\{([^\\}]+)\\}', 'g'), '$1<sub>$2</sub>');

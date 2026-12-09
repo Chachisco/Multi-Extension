@@ -686,11 +686,12 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-bottom: 10px;
+    margin: -8px -8px 10px -8px;
+    padding: 8px;
     position: sticky;
-    top: 0;
+    top: -8px;
     background: #252526;
-    padding-bottom: 6px;
+    border-bottom: 1px solid #333;
     z-index: 10;
 }
 
@@ -773,9 +774,34 @@
     color: #55afff;
 }
 
+.latex-symbol-btn.is-inserted {
+    border-color: #4caf50;
+    background: rgba(76, 175, 80, 0.16);
+}
+
+/* Modo compacto (grelha densa só com o símbolo) */
+#latex-view.latex-compact .latex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 4px;
+}
+
+#latex-view.latex-compact .latex-symbol-btn {
+    padding: 5px 2px;
+    gap: 0;
+    min-height: 34px;
+}
+
+#latex-view.latex-compact .latex-symbol-char {
+    font-size: 16px;
+}
+
+#latex-view.latex-compact .latex-symbol-cmd {
+    display: none;
+}
+
 
 /* =========================================
-   10. Definições (Placeholder)
+   10. Definições (Gerais e Extração)
    ========================================= */
 .settings-header-bar {
     display: flex;
@@ -797,6 +823,8 @@
     padding: 4px 8px;
     font-size: 11.5px;
     cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
 }
 
 .settings-back-btn:hover {
@@ -813,14 +841,345 @@
     font-size: 12px;
     font-weight: 600;
     color: #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .settings-placeholder-body {
     background: #1e1e1e;
     border: 1px dashed #3a3a3a;
     border-radius: 5px;
-    padding: 16px 12px;
+    padding: 12px 10px;
     text-align: center;
     color: #777;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.settings-section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin: 2px 0 -4px 2px;
+}
+
+/* Hub de Definições Gerais */
+.settings-hub-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    color: #ccc;
+    cursor: pointer;
+    text-align: left;
+    box-sizing: border-box;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.settings-hub-card:hover {
+    background: #25282a;
+    border-color: #0376db;
+}
+
+.settings-hub-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.settings-hub-card-info strong {
     font-size: 12px;
+    color: #e0e0e0;
+}
+
+.settings-hub-card-info span {
+    font-size: 10.5px;
+    color: #808080;
+    line-height: 1.3;
+}
+
+.settings-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: rgba(3, 118, 219, 0.2);
+    color: #55afff;
+    flex-shrink: 0;
+}
+
+.settings-badge.is-default {
+    background: #2c2c2d;
+    color: #888;
+}
+
+.settings-hub-chevron {
+    width: 13px;
+    height: 13px;
+    color: #777;
+    flex-shrink: 0;
+}
+
+/* Seletor segmentado (âmbito e preferências) */
+.settings-scope-tabs {
+    display: flex;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 5px;
+    padding: 2px;
+    gap: 2px;
+    min-width: 0;
+}
+
+.settings-field .settings-scope-tabs {
+    background: #151516;
+    border-color: #3d3d3f;
+}
+
+.settings-scope-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: #999;
+    font-size: 11px;
+    padding: 5px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s, color 0.15s;
+}
+
+.settings-scope-btn:hover:not(:disabled) {
+    color: #eee;
+}
+
+.settings-scope-btn.active {
+    background: #0376db;
+    color: #fff;
+    font-weight: 600;
+}
+
+.settings-scope-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Caixa de ajuda */
+.settings-hint-box {
+    background: #1e1e1e;
+    border: 1px solid #2f353b;
+    border-left: 3px solid #0376db;
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-size: 11px;
+    color: #aaa;
+    line-height: 1.45;
+}
+
+.settings-hint-box code {
+    background: #2c2c2e;
+    color: #55afff;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 10.5px;
+}
+
+/* Campos de padrão / regex */
+.settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    padding: 8px;
+}
+
+.settings-field-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.settings-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #ddd;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.settings-type-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.settings-field-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.settings-pill-btn {
+    background: #2b2b2c;
+    border: 1px solid #3f3f42;
+    color: #aaa;
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-family: monospace;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.settings-pill-btn:hover {
+    color: #fff;
+    border-color: #666;
+}
+
+.settings-pill-btn.active {
+    background: rgba(3, 118, 219, 0.22);
+    border-color: #0376db;
+    color: #55afff;
+    font-weight: 600;
+}
+
+.settings-input {
+    width: 100%;
+    padding: 6px 8px;
+    background: #151516;
+    border: 1px solid #3d3d3f;
+    border-radius: 4px;
+    color: #f0f0f0;
+    font-size: 12px;
+    font-family: monospace;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.settings-input:focus {
+    border-color: #0376db;
+}
+
+.settings-input.is-invalid {
+    border-color: #e51400;
+}
+
+.settings-preview {
+    font-size: 10px;
+    font-family: monospace;
+    color: #7eb8f7;
+    background: #17181a;
+    border-radius: 3px;
+    padding: 4px 6px;
+    word-break: break-all;
+    line-height: 1.35;
+}
+
+.settings-preview.is-default {
+    color: #777;
+    font-family: sans-serif;
+    background: transparent;
+    padding: 0 2px;
+}
+
+.settings-preview.is-error {
+    color: #ff7b72;
+    background: rgba(229, 20, 0, 0.12);
+    font-family: sans-serif;
+}
+
+.settings-range-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.settings-range-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-range-item span {
+    font-size: 10.5px;
+    color: #999;
+}
+
+.settings-range-item input[type="number"] {
+    text-align: center;
+}
+
+.settings-subhint {
+    font-size: 10.5px;
+    color: #777;
+    line-height: 1.35;
+}
+
+/* Botões de ação */
+.settings-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.settings-btn-primary,
+.settings-btn-secondary {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.settings-btn-primary {
+    background: #0376db;
+    border: 1px solid #0482f0;
+    color: #fff;
+}
+
+.settings-btn-primary:hover:not(:disabled) {
+    background: #0482f0;
+}
+
+.settings-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.settings-btn-secondary {
+    background: #2b2b2c;
+    border: 1px solid #444;
+    color: #ccc;
+}
+
+.settings-btn-secondary:hover {
+    background: #363638;
+    color: #fff;
 }
