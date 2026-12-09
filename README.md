@@ -34,7 +34,7 @@ A custom PDF reader built on top of `pdf.js` and `pdf-lib`.
   * **History:** Undo (`Ctrl+Z`) and Redo (`Ctrl+Y`) support for all annotations and drawings.
 * **Interactive Sticky Notes:**
   * Create notes anywhere on the document.
-  * **Markdown & Engineering Pack:** Write notes using Markdown. Supports bold, italics, underline, checklists (`[x]`), inline code (`code`), Greek letters (`/sigma`, `/alpha`), and Math sub/superscripts (`a_2`, `e^[x+1]`).
+  * **Markdown & Engineering Pack:** Write notes using Markdown. Supports bold, italics, underline, checklists (`[x]`), inline code (`code`), Greek letters (`\sigma`, `\alpha`), and Math sub/superscripts (`a_2`, `e^{x+1}`).
   * **Smart Copy:** Click the copy button to copy formatted Rich Text (keeps formatting for Word/Emails), or `Shift + Click` to copy RAW Markdown.
   * **Drag & Drop:** Click and hold to move notes across the page.
   * **Pinning & Locking:** Pin notes to keep them open, or lock them to prevent accidental edits/deletion.

@@ -303,6 +303,10 @@ export class StorageService {
                 copies[`${targetPrefix}${key.slice(sourcePrefix.length)}`] = value;
             }
         }
+        const docSettingsKey = `${sourceId}_settings`;
+        if (all[docSettingsKey] !== undefined) {
+            copies[`${targetId}_settings`] = all[docSettingsKey];
+        }
 
         if (Object.keys(copies).length > 0) {
             await this.adapter.setMultiple(copies);

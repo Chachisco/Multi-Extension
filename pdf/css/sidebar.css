@@ -1,7 +1,12 @@
+/* =========================================
+   1. Contentor Principal e Redimensionamento
+   ========================================= */
 #pdf-sidebar {
     position: fixed;
     top: 40px;
-    width: 250px;
+    width: var(--sidebar-width, 260px);
+    min-width: 200px;
+    max-width: 650px;
     height: calc(100vh - 40px);
     background: #252526;
     z-index: 1400;
@@ -13,92 +18,479 @@
 #pdf-sidebar.pos-left {
     left: 40px;
     border-right: 1px solid #333;
-    box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
 }
 
 #pdf-sidebar.pos-left.closed {
-
     transform: translateX(-120%);
 }
 
 #pdf-sidebar.pos-right {
-    right: 0px;
+    right: 0;
     border-left: 1px solid #333;
-    box-shadow: -2px 0 10px rgba(0,0,0,0.3);
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
 }
 
 #pdf-sidebar.pos-right.closed {
     transform: translateX(110%);
 }
 
+.sidebar-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: ew-resize;
+    z-index: 1500;
+    transition: background 0.15s ease;
+}
+
+.sidebar-resizer:hover,
+.sidebar-resizer.is-resizing {
+    background: #2f8fe4;
+}
+
+#pdf-sidebar.pos-left .sidebar-resizer {
+    right: -3px;
+    left: auto;
+}
+
+#pdf-sidebar.pos-right .sidebar-resizer {
+    left: -3px;
+    right: auto;
+}
+
+.hidden {
+    display: none !important;
+}
+
+
+/* =========================================
+   2. Cabeçalho e Dropdown de Navegação
+   ========================================= */
 .sidebar-tabs {
-    display: flex; border-bottom: 1px solid #333; background: #1e1e1e;
-}
-.sidebar-tabs button {
-    flex: 1; padding: 10px 0; background: transparent; border: none;
-    color: #888; cursor: pointer; border-bottom: 2px solid transparent;
-    transition: 0.2s; display: flex; justify-content: center; align-items: center;
-}
-.sidebar-tabs button svg {
-    width: 18px;
-    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 35px;
+    background: #1e1e1e;
+    border-bottom: 1px solid #333;
+    padding: 0 6px;
+    box-sizing: border-box;
+    gap: 4px;
 }
 
-.sidebar-tabs button#btn-sidebar-side svg,
-.sidebar-tabs button#btn-close-sidebar svg {
-    display: block;
-    margin: 0 auto;
+/* Botão Home */
+.sidebar-header-btn {
+    background: transparent;
+    border: none;
+    color: #888;
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
 }
-.sidebar-tabs button#btn-sidebar-side,
-.sidebar-tabs button#btn-close-sidebar {
-    flex: 0 0 34px;
-    padding: 5px;
-}
-.sidebar-tabs button#btn-sidebar-side svg,
-.sidebar-tabs button#btn-close-sidebar svg {
-    display: block;
-    width: 20px;
-    height: 20px;
-    margin: 0 auto;
-}
-.sidebar-tabs button:hover { color: #ccc; background: rgba(255,255,255,0.05); }
-.sidebar-tabs button.active { color: #fff; border-bottom-color: #0376db; }
 
+.sidebar-header-btn:hover {
+    background: #2a2d2e;
+    color: #0376db;
+}
+
+.sidebar-header-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Dropdown de seleção de aba */
+.sidebar-dropdown-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
+.sidebar-dropdown-trigger {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #ddd;
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.sidebar-dropdown-trigger:hover {
+    background: #25282a;
+    border-color: #333;
+    color: #fff;
+}
+
+.sidebar-dropdown-trigger span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dropdown-chevron {
+    width: 12px;
+    height: 12px;
+    color: #888;
+    flex-shrink: 0;
+    margin-left: 6px;
+    transition: transform 0.2s ease, color 0.15s;
+}
+
+.sidebar-dropdown-trigger:hover .dropdown-chevron {
+    color: #0376db;
+}
+
+.sidebar-dropdown-trigger.is-open .dropdown-chevron {
+    transform: rotate(180deg);
+}
+
+.sidebar-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 170px;
+    background: #1e1e1e;
+    border: 1px solid #3c3c3c;
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    z-index: 1600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-dropdown-item {
+    background: transparent;
+    border: none;
+    color: #ccc;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sidebar-dropdown-item:hover {
+    background: #2a2d2e;
+    color: #fff;
+}
+
+.sidebar-dropdown-item.active {
+    background: rgba(3, 118, 219, 0.18);
+    color: #55afff;
+    font-weight: 600;
+}
+
+.sidebar-dropdown-divider {
+    height: 1px;
+    background: #333;
+    margin: 3px 4px;
+}
+
+/* Ações à direita */
+.sidebar-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.sidebar-actions-right button {
+    background: transparent;
+    border: none;
+    color: #888;
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sidebar-actions-right button:hover {
+    background: #2a2d2e;
+    color: #fff;
+}
+
+.sidebar-actions-right button svg {
+    width: 15px;
+    height: 15px;
+}
+
+
+/* =========================================
+   3. Área de Conteúdo e Sub-barras Comuns
+   ========================================= */
 .sidebar-content {
-    flex: 1; overflow-y: auto; overflow-x: hidden;
-    padding: 10px; scrollbar-width: thin;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 8px;
+    box-sizing: border-box;
+    scrollbar-width: thin;
     scrollbar-color: #555 #1e1e1e;
 }
-.hidden { display: none !important; }
 
-.outline-item {
-    padding: 4px 8px; cursor: pointer; border-radius: 4px;
-    color: #ccc; font-family: sans-serif; font-size: 13px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    margin-bottom: 2px;
-    display: flex; align-items: center; gap: 4px;
+.sidebar-subtoolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 8px 2px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #333;
 }
-.outline-item:hover { background: #333; color: #fff; }
-.outline-item.italic { font-style: italic; color: #888; pointer-events: none; }
+
+.sidebar-subtoolbar-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.sidebar-view-settings-btn {
+    background: #333;
+    border: 1px solid #444;
+    color: #ccc;
+    border-radius: 3px;
+    padding: 5px 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sidebar-view-settings-btn:hover {
+    background: #3c3c3c;
+    border-color: #0376db;
+    color: #fff;
+}
+
+.sidebar-view-settings-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+
+/* =========================================
+   4. Menu Principal (Home Hub)
+   ========================================= */
+#home-view {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.home-stats-card {
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    padding: 8px 10px;
+}
+
+.home-doc-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-doc-sub {
+    font-size: 11px;
+    color: #777;
+    margin-top: 2px;
+}
+
+.home-menu-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+}
+
+.home-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    color: #ccc;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.home-card:hover {
+    background: #25282a;
+    border-color: #0376db;
+}
+
+.home-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: #888;
+    flex-shrink: 0;
+}
+
+.home-card-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.home-card:hover .home-card-icon {
+    color: #0376db;
+}
+
+.home-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.home-card-info strong {
+    font-size: 12px;
+    color: #ddd;
+}
+
+.home-card-info span {
+    font-size: 10.5px;
+    color: #777;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.home-card-settings-btn {
+    background: transparent;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+
+.home-card-settings-btn:hover {
+    background: #333;
+    color: #fff;
+}
+
+.home-card-settings-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+
+/* =========================================
+   5. Índice (Outline)
+   ========================================= */
+.outline-item {
+    padding: 4px 8px;
+    cursor: pointer;
+    border-radius: 4px;
+    color: #ccc;
+    font-family: sans-serif;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.outline-item:hover {
+    background: #333;
+    color: #fff;
+}
+
+.outline-item.italic {
+    font-style: italic;
+    color: #888;
+    pointer-events: none;
+}
 
 .outline-toggle-wrapper {
-    flex: 0 0 16px; 
-    width: 16px; 
-    height: 16px; 
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
     display: flex;
     justify-content: center;
     align-items: center;
 }
 
 .outline-toggle {
-    flex: 0 0 16px; width: 16px; height: 16px; padding: 0;
-    border: 1px solid #666; border-radius: 3px; background: transparent;
-    color: #bbb; cursor: pointer; font: 12px/14px sans-serif;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 1px solid #666;
+    border-radius: 3px;
+    background: transparent;
+    color: #bbb;
+    cursor: pointer;
+    font: 12px/14px sans-serif;
 }
 
-.outline-toggle:hover { border-color: #aaa; color: #ffffff; background: #444; }
-.outline-children.collapsed { display: none; }
+.outline-toggle:hover {
+    border-color: #aaa;
+    color: #ffffff;
+    background: #444;
+}
 
+.outline-children.collapsed {
+    display: none;
+}
+
+
+/* =========================================
+   6. Miniaturas (Thumbnails)
+   ========================================= */
 #thumbnails-view {
     display: flex;
     flex-direction: column;
@@ -106,15 +498,22 @@
     gap: 10px;
     padding-bottom: 20px;
 }
+
 .thumbnail-wrapper {
     position: relative;
-    display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
     width: 100%;
+    padding-bottom: 5px;
     transition: transform 0.2s;
 }
+
 .thumbnail-wrapper.drag-over {
     transform: translateY(4px);
 }
+
 .thumbnail-wrapper.drag-over::before {
     content: '';
     position: absolute;
@@ -127,52 +526,99 @@
     box-shadow: 0 0 8px rgba(3, 118, 219, 0.8);
     pointer-events: none;
 }
-.thumbnail-wrapper canvas {
-    width: 100%; height: auto; max-width: 100px;
-    background: white; border: 1px solid #444; border-radius: 3px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3); transition: 0.2s;
-}
-.thumbnail-wrapper:hover canvas { border-color: #0376db; transform: scale(1.05); }
-.thumbnail-wrapper.active canvas { border-color: #ffd740; border-width: 2px; }
-.thumbnail-label {
-    margin-top: 5px; color: #888; font-family: sans-serif; font-size: 11px;
-}
-.thumbnail-wrapper.active .thumbnail-label { color: #ffd740; font-weight: bold; }
 
-.thumbnail-wrapper {
-    position: relative;
-    display: flex; flex-direction: column; align-items: center; cursor: pointer;
-    padding-bottom: 5px;
+.thumbnail-wrapper canvas {
+    width: 100%;
+    height: auto;
+    max-width: 100px;
+    background: white;
+    border: 1px solid #444;
+    border-radius: 3px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    transition: 0.2s;
+}
+
+.thumbnail-wrapper:hover canvas {
+    border-color: #0376db;
+    transform: scale(1.05);
+}
+
+.thumbnail-wrapper.active canvas {
+    border-color: #ffd740;
+    border-width: 2px;
+}
+
+.thumbnail-label {
+    margin-top: 5px;
+    color: #888;
+    font-family: sans-serif;
+    font-size: 11px;
+}
+
+.thumbnail-wrapper.active .thumbnail-label {
+    color: #ffd740;
+    font-weight: bold;
 }
 
 .thumbnail-actions {
-    position: absolute; top: 5px; 
+    position: absolute;
+    top: 5px;
     display: none;
-    flex-direction: column; gap: 3px;
-    background: rgba(30, 30, 30, 0.85); padding: 3px; border-radius: 4px;
-    backdrop-filter: blur(4px); z-index: 10;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    flex-direction: column;
+    gap: 3px;
+    background: rgba(30, 30, 30, 0.85);
+    padding: 3px;
+    border-radius: 4px;
+    backdrop-filter: blur(4px);
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 
 .thumbnail-wrapper:hover .thumbnail-actions {
     display: flex;
 }
 
-.thumbnail-actions.show-right { left: calc(100% - 35px); }
-.thumbnail-actions.show-left { right: calc(100% - 35px); }
+.thumbnail-actions.show-right {
+    left: calc(100% - 35px);
+}
+
+.thumbnail-actions.show-left {
+    right: calc(100% - 35px);
+}
 
 .thumbnail-actions button {
-    background: transparent; border: none; color: #ccc; cursor: pointer;
-    width: 24px; height: 24px; border-radius: 3px; padding: 0;
-    display: flex; align-items: center; justify-content: center; transition: 0.15s;
+    background: transparent;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.15s;
 }
-.thumbnail-actions button:hover { background: #0376db; color: white; }
-.thumbnail-actions button svg { width: 14px; height: 14px; }
 
-.thumbnail-actions button.btn-thumb-delete:hover { background: #e51400; }
+.thumbnail-actions button:hover {
+    background: #0376db;
+    color: white;
+}
+
+.thumbnail-actions button.btn-thumb-delete:hover {
+    background: #e51400;
+}
+
+.thumbnail-actions button svg {
+    width: 14px;
+    height: 14px;
+}
 
 
-/* barra de ferramentas das figuras */
+/* =========================================
+   7. Barra de Ferramentas das Figuras
+   ========================================= */
 #figures-toolbar-wrapper {
     position: sticky;
     top: -10px;
@@ -181,16 +627,16 @@
 
 .figures-hover-zone {
     position: absolute;
-    top: 0; 
-    left: 0; 
-    width: 100%; 
+    top: 0;
+    left: 0;
+    width: 100%;
     height: 30px;
     z-index: 50;
 }
 
 .figures-toolbar {
     background: #252526;
-    padding: 5px 0 5px 0;
+    padding: 5px 0;
     border-bottom: 1px solid #333;
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
@@ -205,7 +651,10 @@
     transform: translateY(0);
 }
 
-/* bookmarks */
+
+/* =========================================
+   8. Marcadores (Bookmarks)
+   ========================================= */
 .list-action-btn {
     background: transparent;
     border: none;
@@ -227,4 +676,510 @@
 .list-action-btn.delete-btn:hover {
     color: #e51400;
     background: rgba(229, 20, 0, 0.1);
+}
+
+
+/* =========================================
+   9. Símbolos LaTeX
+   ========================================= */
+.latex-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: -8px -8px 10px -8px;
+    padding: 8px;
+    position: sticky;
+    top: -8px;
+    background: #252526;
+    border-bottom: 1px solid #333;
+    z-index: 10;
+}
+
+.latex-toolbar input,
+.latex-toolbar select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: #1e1e1e;
+    color: #eee;
+    font-size: 12px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.latex-toolbar input:focus,
+.latex-toolbar select:focus {
+    border-color: #0376db;
+}
+
+.latex-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    margin: 8px 0 5px 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.latex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+}
+
+.latex-symbol-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 5px;
+    color: #ddd;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.latex-symbol-btn:hover {
+    background: #2a2d2e;
+    border-color: #0376db;
+    color: #fff;
+}
+
+.latex-symbol-btn:active {
+    transform: scale(0.95);
+}
+
+.latex-symbol-char {
+    font-size: 17px;
+    line-height: 1.2;
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+}
+
+.latex-symbol-cmd {
+    font-size: 10px;
+    color: #888;
+    font-family: monospace;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.latex-symbol-btn:hover .latex-symbol-cmd {
+    color: #55afff;
+}
+
+.latex-symbol-btn.is-inserted {
+    border-color: #4caf50;
+    background: rgba(76, 175, 80, 0.16);
+}
+
+/* Modo compacto (grelha densa só com o símbolo) */
+#latex-view.latex-compact .latex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 4px;
+}
+
+#latex-view.latex-compact .latex-symbol-btn {
+    padding: 5px 2px;
+    gap: 0;
+    min-height: 34px;
+}
+
+#latex-view.latex-compact .latex-symbol-char {
+    font-size: 16px;
+}
+
+#latex-view.latex-compact .latex-symbol-cmd {
+    display: none;
+}
+
+
+/* =========================================
+   10. Definições (Gerais e Extração)
+   ========================================= */
+.settings-header-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.settings-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+}
+
+.settings-back-btn:hover {
+    border-color: #0376db;
+    color: #fff;
+}
+
+.settings-back-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+#settings-context-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ddd;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.settings-placeholder-body {
+    background: #1e1e1e;
+    border: 1px dashed #3a3a3a;
+    border-radius: 5px;
+    padding: 12px 10px;
+    text-align: center;
+    color: #777;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.settings-section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin: 2px 0 -4px 2px;
+}
+
+/* Hub de Definições Gerais */
+.settings-hub-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    color: #ccc;
+    cursor: pointer;
+    text-align: left;
+    box-sizing: border-box;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.settings-hub-card:hover {
+    background: #25282a;
+    border-color: #0376db;
+}
+
+.settings-hub-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.settings-hub-card-info strong {
+    font-size: 12px;
+    color: #e0e0e0;
+}
+
+.settings-hub-card-info span {
+    font-size: 10.5px;
+    color: #808080;
+    line-height: 1.3;
+}
+
+.settings-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: rgba(3, 118, 219, 0.2);
+    color: #55afff;
+    flex-shrink: 0;
+}
+
+.settings-badge.is-default {
+    background: #2c2c2d;
+    color: #888;
+}
+
+.settings-hub-chevron {
+    width: 13px;
+    height: 13px;
+    color: #777;
+    flex-shrink: 0;
+}
+
+/* Seletor segmentado (âmbito e preferências) */
+.settings-scope-tabs {
+    display: flex;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 5px;
+    padding: 2px;
+    gap: 2px;
+    min-width: 0;
+}
+
+.settings-field .settings-scope-tabs {
+    background: #151516;
+    border-color: #3d3d3f;
+}
+
+.settings-scope-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: #999;
+    font-size: 11px;
+    padding: 5px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s, color 0.15s;
+}
+
+.settings-scope-btn:hover:not(:disabled) {
+    color: #eee;
+}
+
+.settings-scope-btn.active {
+    background: #0376db;
+    color: #fff;
+    font-weight: 600;
+}
+
+.settings-scope-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Caixa de ajuda */
+.settings-hint-box {
+    background: #1e1e1e;
+    border: 1px solid #2f353b;
+    border-left: 3px solid #0376db;
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-size: 11px;
+    color: #aaa;
+    line-height: 1.45;
+}
+
+.settings-hint-box code {
+    background: #2c2c2e;
+    color: #55afff;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-size: 10.5px;
+}
+
+/* Campos de padrão / regex */
+.settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #1e1e1e;
+    border: 1px solid #2d2d2d;
+    border-radius: 5px;
+    padding: 8px;
+}
+
+.settings-field-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.settings-field-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #ddd;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.settings-type-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.settings-field-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.settings-pill-btn {
+    background: #2b2b2c;
+    border: 1px solid #3f3f42;
+    color: #aaa;
+    border-radius: 3px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-family: monospace;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.settings-pill-btn:hover {
+    color: #fff;
+    border-color: #666;
+}
+
+.settings-pill-btn.active {
+    background: rgba(3, 118, 219, 0.22);
+    border-color: #0376db;
+    color: #55afff;
+    font-weight: 600;
+}
+
+.settings-input {
+    width: 100%;
+    padding: 6px 8px;
+    background: #151516;
+    border: 1px solid #3d3d3f;
+    border-radius: 4px;
+    color: #f0f0f0;
+    font-size: 12px;
+    font-family: monospace;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.settings-input:focus {
+    border-color: #0376db;
+}
+
+.settings-input.is-invalid {
+    border-color: #e51400;
+}
+
+.settings-preview {
+    font-size: 10px;
+    font-family: monospace;
+    color: #7eb8f7;
+    background: #17181a;
+    border-radius: 3px;
+    padding: 4px 6px;
+    word-break: break-all;
+    line-height: 1.35;
+}
+
+.settings-preview.is-default {
+    color: #777;
+    font-family: sans-serif;
+    background: transparent;
+    padding: 0 2px;
+}
+
+.settings-preview.is-error {
+    color: #ff7b72;
+    background: rgba(229, 20, 0, 0.12);
+    font-family: sans-serif;
+}
+
+.settings-range-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.settings-range-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.settings-range-item span {
+    font-size: 10.5px;
+    color: #999;
+}
+
+.settings-range-item input[type="number"] {
+    text-align: center;
+}
+
+.settings-subhint {
+    font-size: 10.5px;
+    color: #777;
+    line-height: 1.35;
+}
+
+/* Botões de ação */
+.settings-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.settings-btn-primary,
+.settings-btn-secondary {
+    flex: 1;
+    padding: 7px 10px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.settings-btn-primary {
+    background: #0376db;
+    border: 1px solid #0482f0;
+    color: #fff;
+}
+
+.settings-btn-primary:hover:not(:disabled) {
+    background: #0482f0;
+}
+
+.settings-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.settings-btn-secondary {
+    background: #2b2b2c;
+    border: 1px solid #444;
+    color: #ccc;
+}
+
+.settings-btn-secondary:hover {
+    background: #363638;
+    color: #fff;
 }

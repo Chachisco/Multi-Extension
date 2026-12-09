@@ -35,12 +35,16 @@ export class Modals {
 
         // 4. Elementos da Janela de Referência Flutuante (Preview rápido)
         this.refPreview = document.getElementById('reference-preview');
-        this.refPageNumber = document.getElementById('ref-page-number');
-        this.refZoomDisplay = document.getElementById('ref-zoom-display');
+        this.refPageInput = document.getElementById('ref-page-input');
+        this.refPageCount = document.getElementById('ref-page-count');
+        this.refZoom = document.getElementById('ref-zoom');
         this.refCanvas = document.getElementById('ref-canvas');
         this.refTextLayer = document.getElementById('ref-text-layer');
         this.refScale = 1.5;
         this.refCurrentPage = 1;
+        this.refRenderTask = null;
+        this.refWheelTimer = null;
+        this.refRenderId = 0;
 
         // 5. Consola e Histórico de Logs
         this.cmdConsole = document.getElementById('cmd-console');
@@ -48,7 +52,7 @@ export class Modals {
         this.logContent = document.getElementById('log-content');
         this.btnLogToggle = document.getElementById('btn-log-history');
         this.btnCloseLogs = document.getElementById('btn-close-logs');
-        this.logFilterCurrent = document.getElementById('log-filter-current');
+        this.logFilterDebug = document.getElementById('log-filter-debug');
 
         this._initEvents();
     }
@@ -196,6 +200,37 @@ export class Modals {
     // 4. JANELA FLUTUANTE DE REFERÊNCIA (PREVIEW RÁPIDO / SPLIT-SCREEN)
     // =========================================================================
     _setupReferencePreview() {
+        document.getElementById('reference-preview')?.addEventListener('wheel', e => {
+            if (!e.ctrlKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            this.refScale = Math.max(0.1, Math.min(5.0, this.refScale + delta));
+
+            // Atualiza logo o texto do input de zoom para sentires resposta instantânea
+            if (this.refZoom) {
+                this.refZoom.value = `${Math.round(this.refScale * 100)}%`;
+            }
+
+            // Debounce: só manda desenhar no canvas quando a rajada de scroll parar (40ms)
+            clearTimeout(this.refWheelTimer);
+            this.refWheelTimer = setTimeout(() => {
+                this.showReferencePreview(this.refCurrentPage);
+            }, 40);
+        });
+
+        window.addEventListener('preview-zoom', e => {
+            const { delta, reset } = e.detail;
+            if (reset) {
+                this.refScale = 1.5; // valor padrão do preview
+            } else {
+                const newScale = this.refScale + delta;
+                this.refScale = Math.max(0.1, Math.min(5.0, newScale));
+            }
+            this.showReferencePreview(this.refCurrentPage);
+        });
+
         document.getElementById('btn-close-ref')?.addEventListener('click', () => {
             this.refPreview?.classList.add('hidden');
             document.body.classList.remove('split-mode');
@@ -211,12 +246,12 @@ export class Modals {
         });
 
         document.getElementById('btn-ref-zoom-in')?.addEventListener('click', () => {
-            this.refScale = Math.min(5.0, this.refScale + 0.25);
+            this.refScale = Math.min(5.0, this.refScale + 0.1);
             this.showReferencePreview(this.refCurrentPage);
         });
 
         document.getElementById('btn-ref-zoom-out')?.addEventListener('click', () => {
-            this.refScale = Math.max(0.5, this.refScale - 0.25);
+            this.refScale = Math.max(0.5, this.refScale - 0.1);
             this.showReferencePreview(this.refCurrentPage);
         });
 
@@ -224,33 +259,93 @@ export class Modals {
             document.body.classList.toggle('split-mode');
         });
 
+        if(this.refPageInput){
+            this.refPageInput.onchange = () => {
+                const total = this.state.currentSession?.pdfDoc?.numPages || 1;
+                let page = parseInt(this.refPageInput.value, 10);
+                
+                // Valida se é um número e limita entre 1 e o total
+                if (isNaN(page) || page < 1) page = 1;
+                if (page > total) page = total;
+
+                this.showReferencePreview(page);
+            };
+
+            this.refPageInput.onkeydown = e => {
+                if (e.key === 'Enter') {
+                    this.refPageInput.blur();
+                }
+            };
+        }
+
+        if (this.refZoom) {
+            this.refZoom.onchange = () => {
+                const value = parseInt(this.refZoom.value, 10);
+                if (!isNaN(value)) {
+                    const newScale = value / 100;
+                    this.refScale = Math.max(0.1, Math.min(5.0, newScale));
+
+                    this.showReferencePreview(this.refCurrentPage);
+                }
+            };
+
+            // Para atualizar logo ao carregar na tecla Enter:
+            this.refZoom.onkeydown = e => {
+                if (e.key === 'Enter') {
+                    this.refZoom.blur(); // Dispara o onchange automaticamente
+                }
+            };
+        }
+
         this._setupWindowResizers();
     }
 
     async showReferencePreview(pageNum, labelText = null, destY = null) {
         const pdfDoc = this.state.currentSession?.pdfDoc;
         if (!this.refPreview || !pdfDoc) return;
-
+        
+        const renderId = ++this.refRenderId;
+        const totalPages = pdfDoc.numPages;
+        
         this.refCurrentPage = pageNum;
-        if (this.refPageNumber) this.refPageNumber.textContent = pageNum;
-        if (this.refZoomDisplay) this.refZoomDisplay.textContent = `${Math.round(this.refScale * 100)}%`;
+        if (this.refPageInput) {
+            this.refPageInput.value = pageNum;
+            this.refPageInput.max = totalPages;
+        }
+        if (this.refPageCount) this.refPageCount.textContent = totalPages;
+        if (this.refZoom) this.refZoom.value = `${Math.round(this.refScale * 100)}%`;
 
         this.refPreview.classList.remove('hidden');
 
+        if (this.refRenderTask) {
+            this.refRenderTask.cancel();
+            this.refRenderTask = null;
+        }
+
         try {
             const page = await pdfDoc.getPage(pageNum);
-            const vp = page.getViewport({ scale: this.refScale, rotation: (page.rotate || 0) + this.state.pageRotation });
+            if (renderId !== this.refRenderId) return;
 
+            const vp = page.getViewport({ scale: this.refScale, rotation: (page.rotate || 0) + this.state.pageRotation });
             const dpr = window.devicePixelRatio || 1;
+
             this.refCanvas.width = Math.floor(vp.width * dpr);
             this.refCanvas.height = Math.floor(vp.height * dpr);
             this.refCanvas.style.width = `${Math.floor(vp.width)}px`;
             this.refCanvas.style.height = `${Math.floor(vp.height)}px`;
 
             const ctx = this.refCanvas.getContext('2d', { alpha: false });
-            await page.render({ canvasContext: ctx, viewport: vp, transform: [dpr, 0, 0, dpr, 0, 0] }).promise;
 
-            // Scroll para a posição certa do elemento
+            this.refRenderTask = page.render({
+                canvasContext: ctx,
+                viewport: vp,
+                transform: [dpr, 0, 0, dpr, 0, 0]
+            });
+
+            await this.refRenderTask.promise;
+            this.refRenderTask = null;
+            if (renderId !== this.refRenderId) return;
+
             if (destY !== null && destY !== undefined) {
                 const bodyContainer = this.refPreview.querySelector('.ref-body');
                 const htmlY = vp.height - (destY * this.refScale);
@@ -258,6 +353,9 @@ export class Modals {
             }
 
         } catch (e) {
+            if (e.name === 'RenderingCancelledException') {
+                return;
+            }
             logger.error('Erro ao renderizar pré-visualização de referência', e);
         }
     }
@@ -321,13 +419,13 @@ export class Modals {
             };
         }
 
-        if (this.logFilterCurrent) {
-            this.logFilterCurrent.onchange = () => this.renderLogs();
+        if (this.logFilterDebug) {
+            this.logFilterDebug.onchange = () => this.renderLogs();
         }
     }
 
     _showToast(entry) {
-        if (!this.cmdConsole || entry.level === 'debug') return;
+        if (!this.cmdConsole || entry.isDebug || entry.level === 'debug') return;
 
         const toast = document.createElement('div');
         toast.className = `cmd-msg ${entry.level}`;
@@ -344,16 +442,23 @@ export class Modals {
 
     _appendLogItem(entry) {
         if (!this.logContent) return;
-        const currentFile = this.state.currentSession?.filename || 'Sistema';
-        if (this.logFilterCurrent?.checked && entry.file !== currentFile) return;
+
+        const currentFile = logger.currentFilename || this.state.currentSession?.filename || 'Sistema';
+        if (entry.file !== currentFile) return;
+
+        const showDebug = document.getElementById('log-filter-debug')?.checked;
+        if (entry.isDebug && !showDebug) return;
 
         const div = document.createElement('div');
-        div.className = `log-item ${entry.level}`;
+        div.className = 'log-item';
         div.title = t('click_to_copy_log', 'Clica para copiar o registo');
+        
+        // [Level] [time] (file) message & stack
         div.innerHTML = `
-            <span class="time">[${entry.getFormattedTime()}]</span>
-            <span class="file">(${entry.file})</span>
-            ${entry.message}
+            <span class="log-badge ${entry.level}">[${entry.level.toUpperCase()}]</span>
+            <span class="log-time">[${entry.getFormattedTime()}]</span>
+            <span class="log-file">(${entry.file})</span>
+            <span class="log-text">${entry.message}</span>
         `;
 
         div.onclick = async () => {
@@ -369,8 +474,8 @@ export class Modals {
     renderLogs() {
         if (!this.logContent) return;
         this.logContent.innerHTML = '';
-        const currentFile = this.state.currentSession?.filename || 'Sistema';
-        const filter = this.logFilterCurrent?.checked ? currentFile : null;
+        const currentFile = logger.currentFilename || this.state.currentSession?.filename || 'Sistema';
+        const filter = this.logFilterDebug?.checked ? currentFile : null;
 
         const list = logger.getLogs(filter);
         if (list.length === 0) {

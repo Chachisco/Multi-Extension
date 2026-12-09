@@ -17,6 +17,7 @@ export class BibliographyItem extends BaseItem {
         pageNum,
         num,
         style = 1,
+        label = null,
         text = '',
         pdfX = null,
         pdfY = null,
@@ -25,6 +26,7 @@ export class BibliographyItem extends BaseItem {
         super({ id, pageNum, x: 0, y: 0 });
         this.num = Number(num);
         this.style = Number(style) || 1; // 1: '[1]', 2: '1.'
+        this.label = label ? String(label).trim() : null;
         this.text = (text || '').trim();
         this.pdfX = pdfX !== null ? Number(pdfX) : null;
         this.pdfY = pdfY !== null ? Number(pdfY) : null;
@@ -32,6 +34,7 @@ export class BibliographyItem extends BaseItem {
     }
 
     getFormattedLabel() {
+        if (this.label) return this.label;
         return this.style === 1 ? `[${this.num}]` : `${this.num}.`;
     }
 
@@ -41,6 +44,7 @@ export class BibliographyItem extends BaseItem {
             pageNum: this.pageNum,
             num: this.num,
             style: this.style,
+            label: this.label,
             text: this.text,
             pdfX: this.pdfX,
             pdfY: this.pdfY,

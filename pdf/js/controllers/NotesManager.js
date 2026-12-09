@@ -1,6 +1,7 @@
 import { StickyNote } from '../models/Note.js';
 import { FreeTextBox } from '../models/TextBox.js';
 import { storageService } from '../services/StorageService.js';
+import { logger } from '../services/LoggerService.js';
 
 export class NotesManager extends EventTarget {
     constructor(documentId, history, storage = storageService) {
@@ -57,7 +58,8 @@ export class NotesManager extends EventTarget {
 
         updaterFn(note);
         await this.storage.savePageItems(this.documentId, pageNum, 'notes', notes);
-        this._emitNotesChange();
+        
+        this._emitNotesChange(false);
         return true;
     }
 
@@ -167,9 +169,10 @@ export class NotesManager extends EventTarget {
         return true;
     }
 
-    _emitNotesChange() {
-        this.dispatchEvent(new CustomEvent('notes-updated'));
-        window.dispatchEvent(new CustomEvent('notes-updated'));
+    _emitNotesChange(shouldRefresh = false) {
+        const event = new CustomEvent('notes-updated', { detail: { shouldRefresh } });
+        this.dispatchEvent(event);
+        window.dispatchEvent(event);
     }
 
     _emitTextBoxesChange(shouldRefresh = false) {
