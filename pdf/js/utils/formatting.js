@@ -1,3 +1,17 @@
+import { LATEX_SYMBOLS } from './symbols.js';
+import { logger } from '../services/LoggerService.js';
+
+const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const SORTED_SYMBOLS = [...LATEX_SYMBOLS]
+    .sort((a, b) => b.cmd.length - a.cmd.length)
+    .map(s => ({
+        cmd: s.cmd,
+        regex: new RegExp(escapeRegExp(escapeHtml(s.cmd)), 'g'),
+        char: s.char
+    }));
+
 export function parseRichText(str) {
     if (!str) return '';
 
@@ -37,52 +51,16 @@ export function parseRichText(str) {
                .replace(/~=/g, '≈')
                .replace(/\\\+-/g, '±');
 
-    // Greek alphabet and Math Symbols
-    const symbolsMap = {
-        '/alpha': 'α', '/Alpha': 'Α',
-        '/beta': 'β', '/Beta': 'Β',
-        '/gamma': 'γ', '/Gamma': 'Γ',
-        '/delta': 'δ', '/Delta': 'Δ',
-        '/epsilon': 'ε', '/Epsilon': 'Ε',
-        '/zeta': 'ζ', '/Zeta': 'Ζ',
-        '/eta': 'η', '/Eta':'Η',
-        '/theta': 'θ', '/Theta': 'Θ',
-        '/iota': 'ι', '/Iota': 'Ι',
-        '/kappa': 'κ', '/Kappa': 'Κ',
-        '/lambda': 'λ', '/Lambda': 'Λ',
-        '/mu': 'μ', '/Mu': 'Μ',
-        '/nu': 'ν', '/Nu': 'Ν',
-        '/xi': 'ξ', '/Xi': 'Ξ',
-        '/omicron': 'ο', '/Omicron': 'Ο',
-        '/pi': 'π', '/Pi': 'Π',
-        '/rho': 'ρ', '/Rho': 'Ρ',
-        '/sigma': 'σ', '/Sigma': 'Σ',
-        '/tau': 'τ', '/Tau': 'Τ',
-        '/upsilon': 'υ', '/Upsilon': 'Υ',
-        '/phi': 'φ', '/Phi': 'Φ',
-        '/chi': 'χ', '/Chi': 'Χ',
-        '/psi': 'ψ', '/Psi': 'Ψ',
-        '/omega': 'ω', '/Omega': 'Ω',
-        '/inf': '∞', '/int': '∫',
-        '/iint': '∬', '/oint': '∮',
-        '/sum': '∑', '/prod': '∏',
-        '/nabla': '∇', '/part': '∂',
-        '/sqrt': '√', '/pm': '±', '/mp': '∓', '/times': '×', '/div': '÷',
-        '/cdot': '⋅', '/propto': '∝', '/neq': '≠', '/leq': '≤', '/geq': '≥',
-        '/approx': '≈', '/equiv': '≡', '/sim': '∼', '/cong': '≅',
-        '/forall': '∀', '/exists': '∃', '/nexists': '∄', '/in': '∈',
-        '/notin': '∉', '/subset': '⊂', '/subseteq': '⊆', '/union': '∪',
-        '/intersect': '∩', '/emptyset': '∅', '/and': '∧', '/or': '∨',
-        '/not': '¬', '/therefore': '∴', '/because': '∵', '/->': '→',
-        '/rightarrow': '→', '/<-': '←', '/leftarrow': '←', '/<->': '↔',
-        '/leftrightarrow': '↔', '/=>': '⇒', '/Rightarrow': '⇒', '/<=>': '⇔',
-        '/Leftrightarrow': '⇔', '/uparrow': '↑', '/downarrow': '↓',
-        '/R': 'ℝ', '/N': 'ℕ', '/Z': 'ℤ', '/Q': 'ℚ', '/C': 'ℂ',
-        '/degree': '°', '/angle': '∠', '/perp': '⊥', '/parallel': '∥', '/aleph': 'ℵ'
-    };
-    
-     Object.keys(symbolsMap).forEach(key => {
-        html = html.replace(new RegExp(key, 'g'), symbolsMap[key]);
+    SORTED_SYMBOLS.forEach(({ cmd, regex, char }) => {
+        let count = 0;
+        html = html.replace(regex, () => {
+            count++;
+            return char;
+        });
+
+        if (count > 0) {
+            logger.info(`Found symbol code: ${cmd} (${count}x); Replaced by: ${char}`, '', true);
+        }
     });
 
     // Markdown Basic
@@ -98,9 +76,6 @@ export function parseRichText(str) {
     // LaTeX normal with {}: x_{i,t} ou a^{fk}_{nk}
     html = html.replace(new RegExp(base + '_\\{([^\\}]+)\\}', 'g'), '$1<sub>$2</sub>');
     html = html.replace(new RegExp(base + '\\^\\{([^\\}]+)\\}', 'g'), '$1<sup>$2</sup>');
-
-    // html = html.replace(new RegExp(base + '_\\[([^\\]]+)\\]', 'g'), '$1<sub>$2</sub>');
-    // html = html.replace(new RegExp(base + '\\^\\[([^\\]]+)\\]', 'g'), '$1<sup>$2</sup>');
 
     // Simple formatting: x_2 ou x^2
     html = html.replace(new RegExp(base + '_([a-zA-Z0-9]+)', 'g'), '$1<sub>$2</sub>');

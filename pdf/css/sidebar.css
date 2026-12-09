@@ -1,5 +1,5 @@
 /* =========================================
-   1. Contentor Principal da Sidebar
+   1. Contentor Principal e Redimensionamento
    ========================================= */
 #pdf-sidebar {
     position: fixed;
@@ -13,6 +13,26 @@
     display: flex;
     flex-direction: column;
     transition: transform 0.3s ease;
+}
+
+#pdf-sidebar.pos-left {
+    left: 40px;
+    border-right: 1px solid #333;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+}
+
+#pdf-sidebar.pos-left.closed {
+    transform: translateX(-120%);
+}
+
+#pdf-sidebar.pos-right {
+    right: 0;
+    border-left: 1px solid #333;
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
+}
+
+#pdf-sidebar.pos-right.closed {
+    transform: translateX(110%);
 }
 
 .sidebar-resizer {
@@ -40,32 +60,13 @@
     right: auto;
 }
 
-#pdf-sidebar.pos-left {
-    left: 40px;
-    border-right: 1px solid #333;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
-}
-
-#pdf-sidebar.pos-left.closed {
-    transform: translateX(-120%);
-}
-
-#pdf-sidebar.pos-right {
-    right: 0;
-    border-left: 1px solid #333;
-    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
-}
-
-#pdf-sidebar.pos-right.closed {
-    transform: translateX(110%);
-}
-
 .hidden {
     display: none !important;
 }
 
+
 /* =========================================
-   2. Cabeçalho / Barra de Topo (Tabs & Ações)
+   2. Cabeçalho e Dropdown de Navegação
    ========================================= */
 .sidebar-tabs {
     display: flex;
@@ -79,22 +80,7 @@
     gap: 4px;
 }
 
-/* =========================================
-   Cabeçalho da Sidebar (35px)
-   ========================================= */
-.sidebar-tabs {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 35px;
-    background: #1e1e1e;
-    border-bottom: 1px solid #333;
-    padding: 0 6px;
-    box-sizing: border-box;
-    gap: 4px;
-}
-
-/* Botão individual da Casa */
+/* Botão Home */
 .sidebar-header-btn {
     background: transparent;
     border: none;
@@ -121,13 +107,20 @@
     height: 15px;
 }
 
-/* O Botão do Dropdown (Título + Seta ▾) */
+/* Dropdown de seleção de aba */
+.sidebar-dropdown-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+}
+
 .sidebar-dropdown-trigger {
     flex: 1;
     min-width: 0;
     display: flex;
     align-items: center;
-    justify-content: space-between; /* Texto à esquerda, seta à direita */
+    justify-content: space-between;
     background: transparent;
     border: 1px solid transparent;
     color: #ddd;
@@ -151,7 +144,6 @@
     text-overflow: ellipsis;
 }
 
-/* A setinha para baixo */
 .dropdown-chevron {
     width: 12px;
     height: 12px;
@@ -165,12 +157,57 @@
     color: #0376db;
 }
 
-/* Quando o dropdown estiver aberto, podes rodar a seta: */
 .sidebar-dropdown-trigger.is-open .dropdown-chevron {
     transform: rotate(180deg);
 }
 
-/* Ações da direita */
+.sidebar-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 170px;
+    background: #1e1e1e;
+    border: 1px solid #3c3c3c;
+    border-radius: 6px;
+    padding: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    z-index: 1600;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sidebar-dropdown-item {
+    background: transparent;
+    border: none;
+    color: #ccc;
+    text-align: left;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.sidebar-dropdown-item:hover {
+    background: #2a2d2e;
+    color: #fff;
+}
+
+.sidebar-dropdown-item.active {
+    background: rgba(3, 118, 219, 0.18);
+    color: #55afff;
+    font-weight: 600;
+}
+
+.sidebar-dropdown-divider {
+    height: 1px;
+    background: #333;
+    margin: 3px 4px;
+}
+
+/* Ações à direita */
 .sidebar-actions-right {
     display: flex;
     align-items: center;
@@ -203,42 +240,9 @@
     height: 15px;
 }
 
-/* Grupo de botões da direita */
-.sidebar-actions-right {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    flex-shrink: 0;
-}
-
-.sidebar-actions-right button {
-    background: transparent;
-    border: none;
-    color: #888;
-    cursor: pointer;
-    width: 26px;
-    height: 26px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    transition: background 0.15s, color 0.15s;
-}
-
-.sidebar-actions-right button:hover {
-    background: #2a2d2e;
-    color: #fff;
-}
-
-.sidebar-actions-right button svg {
-    width: 16px;
-    height: 16px;
-    display: block;
-}
 
 /* =========================================
-   3. Área de Conteúdo Geral
+   3. Área de Conteúdo e Sub-barras Comuns
    ========================================= */
 .sidebar-content {
     flex: 1;
@@ -249,6 +253,48 @@
     scrollbar-width: thin;
     scrollbar-color: #555 #1e1e1e;
 }
+
+.sidebar-subtoolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 8px 2px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #333;
+}
+
+.sidebar-subtoolbar-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.sidebar-view-settings-btn {
+    background: #333;
+    border: 1px solid #444;
+    color: #ccc;
+    border-radius: 3px;
+    padding: 5px 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.sidebar-view-settings-btn:hover {
+    background: #3c3c3c;
+    border-color: #0376db;
+    color: #fff;
+}
+
+.sidebar-view-settings-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
 
 /* =========================================
    4. Menu Principal (Home Hub)
@@ -332,6 +378,8 @@
 }
 
 .home-card-info {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -350,8 +398,35 @@
     text-overflow: ellipsis;
 }
 
+.home-card-settings-btn {
+    background: transparent;
+    border: none;
+    color: #666;
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+}
+
+.home-card-settings-btn:hover {
+    background: #333;
+    color: #fff;
+}
+
+.home-card-settings-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+
 /* =========================================
-   5. Índice / Outline
+   5. Índice (Outline)
    ========================================= */
 .outline-item {
     padding: 4px 8px;
@@ -411,6 +486,7 @@
 .outline-children.collapsed {
     display: none;
 }
+
 
 /* =========================================
    6. Miniaturas (Thumbnails)
@@ -539,6 +615,7 @@
     height: 14px;
 }
 
+
 /* =========================================
    7. Barra de Ferramentas das Figuras
    ========================================= */
@@ -574,6 +651,7 @@
     transform: translateY(0);
 }
 
+
 /* =========================================
    8. Marcadores (Bookmarks)
    ========================================= */
@@ -598,4 +676,151 @@
 .list-action-btn.delete-btn:hover {
     color: #e51400;
     background: rgba(229, 20, 0, 0.1);
+}
+
+
+/* =========================================
+   9. Símbolos LaTeX
+   ========================================= */
+.latex-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    position: sticky;
+    top: 0;
+    background: #252526;
+    padding-bottom: 6px;
+    z-index: 10;
+}
+
+.latex-toolbar input,
+.latex-toolbar select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: #1e1e1e;
+    color: #eee;
+    font-size: 12px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.latex-toolbar input:focus,
+.latex-toolbar select:focus {
+    border-color: #0376db;
+}
+
+.latex-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #888;
+    margin: 8px 0 5px 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.latex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+}
+
+.latex-symbol-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 5px;
+    color: #ddd;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.latex-symbol-btn:hover {
+    background: #2a2d2e;
+    border-color: #0376db;
+    color: #fff;
+}
+
+.latex-symbol-btn:active {
+    transform: scale(0.95);
+}
+
+.latex-symbol-char {
+    font-size: 17px;
+    line-height: 1.2;
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+}
+
+.latex-symbol-cmd {
+    font-size: 10px;
+    color: #888;
+    font-family: monospace;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.latex-symbol-btn:hover .latex-symbol-cmd {
+    color: #55afff;
+}
+
+
+/* =========================================
+   10. Definições (Placeholder)
+   ========================================= */
+.settings-header-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.settings-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    color: #ccc;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.settings-back-btn:hover {
+    border-color: #0376db;
+    color: #fff;
+}
+
+.settings-back-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+#settings-context-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ddd;
+}
+
+.settings-placeholder-body {
+    background: #1e1e1e;
+    border: 1px dashed #3a3a3a;
+    border-radius: 5px;
+    padding: 16px 12px;
+    text-align: center;
+    color: #777;
+    font-size: 12px;
 }

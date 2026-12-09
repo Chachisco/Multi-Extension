@@ -24,12 +24,26 @@
                     <polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
             </button>
-            <button id="btn-sidebar-dropdown" class="sidebar-dropdown-trigger" title="Mudar de Aba">
-                <span id="sidebar-active-title">Menu Principal</span>
-                <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="6 9 12 15 18 9"/>
-                </svg>
-            </button>
+
+            <!-- Dropdown para mudar de aba -->
+            <div class="sidebar-dropdown-wrapper">
+                <button id="btn-sidebar-dropdown" class="sidebar-dropdown-trigger" title="Mudar de Aba" aria-expanded="false">
+                    <span id="sidebar-active-title">Menu Principal</span>
+                    <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </button>
+                <div id="sidebar-dropdown-menu" class="sidebar-dropdown-menu hidden">
+                    <button class="sidebar-dropdown-item active" data-target="home">Menu Principal</button>
+                    <div class="sidebar-dropdown-divider"></div>
+                    <button class="sidebar-dropdown-item" data-target="outline">Índice</button>
+                    <button class="sidebar-dropdown-item" data-target="thumbnails">Miniaturas</button>
+                    <button class="sidebar-dropdown-item" data-target="figures">Figuras &amp; Tabelas</button>
+                    <button class="sidebar-dropdown-item" data-target="refs">Bibliografia</button>
+                    <button class="sidebar-dropdown-item" data-target="bookmarks">Marcadores</button>
+                    <button class="sidebar-dropdown-item" data-target="latex">Símbolos LaTeX</button>
+                </div>
+            </div>
 
             <div class="sidebar-actions-right">
                 <button id="btn-sidebar-side" data-i18n-title="btn_sidebar_side" title="Mudar lado (M)">
@@ -53,6 +67,7 @@
         </div>
 
         <div class="sidebar-content">
+            <!-- HOME HUB -->
             <div id="home-view">
                 <div id="home-doc-stats" class="home-stats-card">
                     <div id="home-doc-title" class="home-doc-name">Documento</div>
@@ -60,7 +75,7 @@
                 </div>
 
                 <div class="home-menu-grid">
-                    <button class="home-card" data-target="outline">
+                    <div class="home-card" data-target="outline" role="button" tabindex="0">
                         <div class="home-card-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                         </div>
@@ -68,9 +83,9 @@
                             <strong>Índice</strong>
                             <span>Capítulos e secções do documento</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <button class="home-card" data-target="thumbnails">
+                    <div class="home-card" data-target="thumbnails" role="button" tabindex="0">
                         <div class="home-card-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                         </div>
@@ -78,19 +93,22 @@
                             <strong>Miniaturas</strong>
                             <span>Navegar e reordenar páginas</span>
                         </div>
-                    </button>
+                    </div>
 
-                    <button class="home-card" data-target="figures">
+                    <div class="home-card" data-target="figures" role="button" tabindex="0">
                         <div class="home-card-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         </div>
                         <div class="home-card-info">
-                            <strong>Figuras & Tabelas</strong>
+                            <strong>Figuras &amp; Tabelas</strong>
                             <span>Legendas, equações e dados</span>
                         </div>
-                    </button>
+                        <button class="home-card-settings-btn" data-settings-target="figures" title="Definições de Figuras &amp; Tabelas">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        </button>
+                    </div>
 
-                    <button class="home-card" data-target="refs">
+                    <div class="home-card" data-target="refs" role="button" tabindex="0">
                         <div class="home-card-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
                         </div>
@@ -98,9 +116,12 @@
                             <strong>Bibliografia</strong>
                             <span>Referências e citações do artigo</span>
                         </div>
-                    </button>
+                        <button class="home-card-settings-btn" data-settings-target="refs" title="Definições de Bibliografia">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        </button>
+                    </div>
 
-                    <button class="home-card" data-target="bookmarks">
+                    <div class="home-card" data-target="bookmarks" role="button" tabindex="0">
                         <div class="home-card-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                         </div>
@@ -108,19 +129,34 @@
                             <strong>Marcadores</strong>
                             <span>Anotações pessoais e marcas de leitura</span>
                         </div>
-                    </button>
+                    </div>
+
+                    <div class="home-card" data-target="latex" role="button" tabindex="0">
+                        <div class="home-card-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 4H6l6 8-6 8h12"/>
+                            </svg>
+                        </div>
+                        <div class="home-card-info">
+                            <strong>Símbolos LaTeX</strong>
+                            <span>Inserir caracteres (/alpha, /sum...) nas notas</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
+            <!-- ÍNDICE -->
             <div id="outline-view" class="hidden"></div>
 
+            <!-- MINIATURAS -->
             <div id="thumbnails-view" class="hidden"></div>
 
+            <!-- FIGURAS & TABELAS -->
             <div id="figures-view" class="hidden">
                 <div id="figures-toolbar-wrapper">
                     <div class="figures-hover-zone"></div>
                     <div class="figures-toolbar">
-                        <div style="display: flex; gap: 6px; align-items: right; justify-content: flex-end;">
+                        <div style="display: flex; gap: 6px; align-items: center; justify-content: flex-end;">
                             <button id="btn-figures-add" data-i18n-title="btn_figures_add" title="Adicionar Manualmente (Seleciona texto no PDF primeiro)" style="background: #0376db; border: 1px solid #0482f0; color: white; border-radius: 3px; padding: 5px 8px; cursor: pointer; display: flex;">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                             </button>
@@ -133,6 +169,9 @@
                             <button id="btn-figures-sort" data-i18n="btn_figures_sort" data-i18n-title="btn_figures_sort_title" title="Modo de Ordenação" style="background: #333; border: 1px solid #444; color: white; border-radius: 3px; padding: 4px 8px; cursor: pointer; font-size: 12px; min-width: 80px;">
                                 Agrupado
                             </button>
+                            <button id="btn-figures-settings" class="sidebar-view-settings-btn" data-settings-target="figures" title="Definições de Figuras &amp; Tabelas">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                            </button>
                         </div>
                         <div id="figures-search-container" class="hidden" style="margin-top: 8px;">
                             <input type="text" id="figures-search" data-i18n-placeholder="figures_search" placeholder="Pesquisar figura..." style="width: 100%; padding: 6px; border: 1px solid #444; border-radius: 3px; background: #1e1e1e; color: white; font-size: 12px; box-sizing: border-box;">
@@ -142,12 +181,50 @@
                 <div id="figures-list"></div>
             </div>
 
+            <!-- BIBLIOGRAFIA -->
             <div id="refs-view" class="hidden">
+                <div class="sidebar-subtoolbar">
+                    <span class="sidebar-subtoolbar-label">Referências</span>
+                    <button id="btn-refs-settings" class="sidebar-view-settings-btn" data-settings-target="refs" title="Definições de Bibliografia">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                </div>
                 <div id="refs-list"></div>
             </div>
 
+            <!-- MARCADORES -->
             <div id="bookmarks-view" class="hidden">
                 <div id="bookmarks-list"></div>
+            </div>
+
+            <!-- SÍMBOLOS LATEX -->
+            <div id="latex-view" class="hidden">
+                <div class="latex-toolbar">
+                    <input type="text" id="latex-search" placeholder="Pesquisar (ex: alpha, sum)..." autocomplete="off">
+                    <select id="latex-category">
+                        <option value="all">Todos</option>
+                        <option value="greek">Gregas</option>
+                        <option value="operators">Operadores</option>
+                        <option value="relations">Relações</option>
+                        <option value="arrows">Setas</option>
+                        <option value="logic">Lógica &amp; Conjuntos</option>
+                    </select>
+                </div>
+                <div id="latex-symbols-container"></div>
+            </div>
+
+            <!-- DEFINIÇÕES (PLACEHOLDER PARA AS ABAS) -->
+            <div id="settings-view" class="hidden">
+                <div class="settings-header-bar">
+                    <button id="btn-settings-back" class="settings-back-btn" title="Voltar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        <span>Voltar</span>
+                    </button>
+                    <span id="settings-context-title">Definições</span>
+                </div>
+                <div id="settings-view-body" class="settings-placeholder-body">
+                    <p>Opções desta aba em construção.</p>
+                </div>
             </div>
         </div>
     </div>
