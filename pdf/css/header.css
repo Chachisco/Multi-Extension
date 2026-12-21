@@ -5,9 +5,9 @@
     position: fixed; top: 0; left: 0; 
     width: 100vw;
     height: 40px;
-    background: #1e1e1e; border-bottom: 1px solid #444;
+    background: var(--bg-surface); border-bottom: 1px solid var(--border-strong);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 20px; z-index: 2000; color: #eee;
+    padding: 0 20px; z-index: 2000; color: var(--text-primary);
     transition: all 0.2s ease-in-out;
     box-sizing: border-box;
     overflow-x: auto !important;
@@ -39,8 +39,8 @@
 }
 
 .header-left { display: flex; align-items: center; gap: 4px; pointer-events: auto; transition: opacity 0.2s; }
-.header-left button { background: transparent; border: none; color: #ccc; cursor: pointer; padding: 6px; border-radius: 4px; transition: 0.2s; }
-.header-left button:hover { background: #333; color: white; }
+.header-left button { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 6px; border-radius: 4px; transition: 0.2s; }
+.header-left button:hover { background: var(--bg-hover); color: var(--text-strong); }
 .header-left button svg { width: 16px; height: 16px; }
 
 /* Esconde o grupo da esquerda nos modos certos */
@@ -67,11 +67,11 @@
 
 #mini-header.mode-ghost:not(:hover) #page-display {
     opacity: 1; visibility: visible; display: inline-flex; align-items: center;
-    background: rgba(30, 30, 30, 0.9);
+    background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
     padding: 4px 10px;
     border-radius: 6px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid color-mix(in srgb, var(--text-strong) 8%, transparent);
     margin-left: 8px;
 }
 
@@ -99,7 +99,7 @@
 #mini-header.mode-ghost:not(:hover) .zoom-controls { opacity: 0; pointer-events: none; }
 
 #mini-header.mode-ghost:not(:hover) #page-display {
-    background: #1e1e1e; padding: 4px 10px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    background: var(--bg-surface); padding: 4px 10px; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
 }
 
 #mini-header.mode-ghost:not(:hover):not(.annotation-active):not(.eraser-active):not(.freehand-active) #annotation-toolbar {
@@ -120,20 +120,20 @@
 
 
 .zoom-controls button, #search-panel button {
-    border: none; background: transparent; color: #ccc; cursor: pointer;
+    border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     border-radius: 4px; transition: background 0.2s, color 0.2s;
 }
 
-.zoom-controls button:hover, #search-panel button:hover { background: #333; color: white; }
+.zoom-controls button:hover, #search-panel button:hover { background: var(--bg-hover); color: var(--text-strong); }
 .zoom-controls button svg, #search-panel button svg { width: 16px; height: 16px; }
 
 
 
 .zoom-controls { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .zoom-controls button, #search-panel button { padding: 6px; }
-#page-input, #zoom-percent { background: #444; border: none; color: white; width: 50px; text-align: center; border-radius: 3px; }
-.divider { color: #555; margin: 0 5px; }
+#page-input, #zoom-percent { background: var(--bg-control); border: none; color: var(--text-strong); width: 50px; text-align: center; border-radius: 3px; }
+.divider { color: var(--border-strong); margin: 0 5px; }
 
 .dropdown-wrapper {
     position: relative;
@@ -144,8 +144,8 @@
     position: fixed;
     top: 44px;
     left: 0;
-    background: #1e1e1e;
-    border: 1px solid #444;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.7);
     display: flex;
@@ -170,8 +170,8 @@
     width: 100%;
     height: auto !important;
     border-radius: 0 !important;
-    border-bottom: 1px solid #333 !important;
-    color: #eee !important;
+    border-bottom: 1px solid var(--border-default) !important;
+    color: var(--text-primary) !important;
 }
 
 .dropdown-menu button:last-child {
@@ -185,13 +185,13 @@
 
 .dropdown-menu button span {
     font-size: 11px;
-    color: #888;
+    color: var(--text-muted);
     margin-top: 2px;
 }
 
 .dropdown-menu button:hover {
-    background: #333 !important;
+    background: var(--bg-hover) !important;
 }
 .dropdown-menu button:hover span {
-    color: #ccc;
+    color: var(--text-secondary);
 }

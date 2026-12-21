@@ -1,0 +1,36 @@
+/* =========================================
+   Tema Base (Variáveis Globais da UI)
+   Substituir estas variáveis em :root permite
+   criar temas completos sem alterar a estrutura.
+   ========================================= */
+:root {
+    /* Superfícies e Fundos */
+    --bg-app: #323639;
+    --bg-panel: #252526;
+    --bg-surface: #1e1e1e;
+    --bg-surface-deep: #151516;
+    --bg-hover: #2d2f31;
+    --bg-control: #3c3c3e;
+
+    /* Bordas */
+    --border-subtle: #2d2d2d;
+    --border-default: #333333;
+    --border-strong: #4a4a4a;
+
+    /* Texto */
+    --text-strong: #ffffff;
+    --text-primary: #e0e0e0;
+    --text-secondary: #cccccc;
+    --text-muted: #888888;
+
+    /* Destaque (Accent) */
+    --accent: #0376db;
+    --accent-hover: #0482f0;
+    --accent-text: #55afff;
+    --accent-soft: rgba(3, 118, 219, 0.2);
+
+    /* Estados Semânticos */
+    --success: #4caf50;
+    --warning: #ffd740;
+    --danger: #e51400;
+}

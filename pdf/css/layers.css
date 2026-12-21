@@ -33,7 +33,7 @@
     font-size: calc(var(--text-scale-factor) * var(--font-height));
     transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
-.textLayer ::selection { background: rgba(3, 118, 219, 0.311); }
+.textLayer ::selection { background: color-mix(in srgb, var(--accent) 31%, transparent); }
 
 /* =========================================
    2. Formulários e links
@@ -79,7 +79,7 @@
 .pdf-links-layer .textWidgetAnnotation input:focus,
 .pdf-links-layer .textWidgetAnnotation textarea:focus {
     background-color: #e0f0ff;
-    outline: 2px solid #0376db;
+    outline: 2px solid var(--accent);
 }
 
 .pdf-links-layer .textAnnotation {
@@ -296,8 +296,8 @@
 #notes-sidebar {
     position: fixed; top: 40px; left: 40px; width: 8px;
     height: calc(100vh - 40px);
-    background: rgba(30, 30, 30, 0.2); z-index: 1500; pointer-events: none;
-    transition: opacity 0.2s, left 0.2s ease; border-right: 1px solid #333;
+    background: color-mix(in srgb, var(--bg-surface) 20%, transparent); z-index: 1500; pointer-events: none;
+    transition: opacity 0.2s, left 0.2s ease; border-right: 1px solid var(--border-default);
 }
 .note-marker {
     position: absolute; left: 0; width: 100%; height: 5px;
@@ -306,7 +306,7 @@
     transition: transform 0.2s, background 0.2s;
     box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
 }
-.note-marker:hover { transform: scaleY(2); opacity: 1; background: #fff; }
+.note-marker:hover { transform: scaleY(2); opacity: 1; background: var(--text-strong); }
 
 /* =========================================
    6. Foco de Leitura
@@ -383,18 +383,18 @@
 }
 
 .free-text-box:not(.is-widget) {
-    border-color: #888;
+    border-color: var(--text-muted);
 }
 
 .free-text-box:focus {
-    border: 1px solid #0376db;
+    border: 1px solid var(--accent);
     background: rgba(255, 255, 255, 0.4);
     box-shadow: 0 0 10px rgba(0,0,0,0.1);
     cursor: move;
 }
 
 .free-text-box.is-editing {
-    border: 1px dashed #0376db;
+    border: 1px dashed var(--accent);
     background: rgba(255, 255, 255, 0.9);
     cursor: text;
 }
@@ -418,8 +418,8 @@
 }
 
 .free-text-box.is-selected {
-    border-color: #0376db;
-    box-shadow: 0 0 0 1px rgba(3, 118, 219, 0.35);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .free-text-box.is-editing.is-selected {
@@ -453,9 +453,9 @@
     align-items: center;
     gap: 3px;
     padding: 3px;
-    border: 1px solid #555;
+    border: 1px solid var(--border-strong);
     border-radius: 5px;
-    background: #252526;
+    background: var(--bg-panel);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
@@ -471,8 +471,8 @@
     place-items: center;
     border: 0;
     border-radius: 3px;
-    background: #3a3a3a;
-    color: #eee;
+    background: var(--bg-control);
+    color: var(--text-primary);
     cursor: pointer;
 }
 
@@ -491,7 +491,7 @@
 }
 
 .pdf-selection-toolbar .pdf-selection-color.active {
-    border: 2px solid white;
+    border: 2px solid var(--text-strong);
     transform: scale(1.15);
 }
 
@@ -505,12 +505,12 @@
 }
 
 .pdf-selection-toolbar .pdf-selection-size.active {
-    background: #444;
-    color: #ffd740;
+    background: var(--bg-control);
+    color: var(--warning);
 }
 
 .pdf-selection-toolbar .pdf-selection-size:hover {
-    background: #333;
+    background: var(--bg-hover);
 }
 
 .pdf-selection-divider {
@@ -518,17 +518,17 @@
     height: 20px;
     flex: 0 0 1px;
     margin: 0 2px;
-    background: #555;
+    background: var(--border-strong);
 }
 
 .pdf-selection-toolbar button:focus-visible {
-    outline: 2px solid #65b5ff;
+    outline: 2px solid var(--accent-text);
     outline-offset: 1px;
 }
 
 .pdf-selection-toolbar button:hover {
-    background: #0376db;
-    color: white;
+    background: var(--accent);
+    color: #ffffff;
 }
 
 
@@ -558,7 +558,7 @@
 .pdf-bookmark-icon {
     position: absolute; 
     width: 20px; height: 26px;
-    background: #69b2fa;
+    background: var(--accent-text);
     left: -2px !important;
     pointer-events: auto; cursor: pointer; z-index: 96;
     box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
@@ -567,7 +567,7 @@
 }
 .pdf-bookmark-icon:hover { 
     transform: scale(1.1); 
-    background: #888; 
+    background: var(--text-muted); 
 }
 
 .pdf-bookmark-icon.is-selected {
@@ -578,7 +578,7 @@
 /* O marcador na Régua (Notes Sidebar) */
 .bookmark-marker {
     position: absolute; left: 0; width: 100%; height: 4px;
-    background-color: #69b2fa;
+    background-color: var(--accent-text);
     border-radius: 0 3px 3px 0;
     pointer-events: auto; cursor: pointer; opacity: 0.7;
     transition: transform 0.2s, background 0.2s;
@@ -586,5 +586,5 @@
     z-index: 10;
 }
 .bookmark-marker:hover { 
-    transform: scaleY(2.5); opacity: 1; background-color: #fff; 
+    transform: scaleY(2.5); opacity: 1; background-color: var(--text-strong); 
 }

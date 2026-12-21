@@ -9,8 +9,8 @@
     max-width: 98%;
     max-height: 91.5%;
     resize: none !important;
-    background: #252526;
-    border: 1px solid #444;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.6);
     display: flex;
@@ -18,7 +18,7 @@
     z-index: 5000;
     overflow: hidden;
     transition: opacity 0.2s, transform 0.2s;
-    scrollbar-color: #555 #1e1e1e;
+    scrollbar-color: var(--border-strong) var(--bg-surface);
 }
 #reference-preview.hidden {
     opacity: 0;
@@ -26,7 +26,7 @@
     transform: translateY(20px);
 }
 
-#ref-page-input{ background: #444; border: none; color: white; width: 30px; text-align: center; border-radius: 3px; }
+#ref-page-input{ background: var(--bg-control); border: none; color: var(--text-strong); width: 30px; text-align: center; border-radius: 3px; }
 #ref-page-input::-webkit-outer-spin-button,
 #ref-page-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -37,7 +37,7 @@
   -moz-appearance: textfield;
 }
 
-#ref-zoom{ background: #444; border: none; color: white; width: 45px; text-align: center; border-radius: 3px; }
+#ref-zoom{ background: var(--bg-control); border: none; color: var(--text-strong); width: 45px; text-align: center; border-radius: 3px; }
 #ref-zoom::-webkit-outer-spin-button,
 #ref-zoom::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -64,7 +64,7 @@
 .ref-body {
     flex: 1; 
     overflow: auto; 
-    background: #525659; 
+    background: var(--bg-app); 
     padding: 10px;
     display: flex;
     text-align: center;
@@ -80,16 +80,16 @@
 
 .ref-header {
     display: flex; justify-content: space-between; align-items: center;
-    background: #1e1e1e; padding: 10px 15px; border-bottom: 1px solid #333; color: white;
+    background: var(--bg-surface); padding: 10px 15px; border-bottom: 1px solid var(--border-default); color: var(--text-strong);
     cursor: default; gap: 10px;
 }
 .ref-header-group { display: flex; align-items: center; gap: 4px; }
 .ref-header button {
-    background: transparent; border: none; color: #ccc; cursor: pointer; 
+    background: transparent; border: none; color: var(--text-secondary); cursor: pointer; 
     padding: 4px; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: 0.15s;
 }
-.ref-header button:hover { background: #0376db; color: white; }
-.ref-header button.btn-close-hover:hover { background: #e51400; }
+.ref-header button:hover { background: var(--accent); color: #ffffff; }
+.ref-header button.btn-close-hover:hover { background: var(--danger); }
 .ref-header button svg { width: 16px; height: 16px; }
 
 body.split-mode #viewport {
@@ -115,7 +115,7 @@ body.split-mode #reference-preview {
     box-shadow: -2px 0 15px rgba(0,0,0,0.4) !important;
     transform: none !important;
     border: none !important;
-    border-left: 1px solid #444 !important;
+    border-left: 1px solid var(--border-strong) !important;
 }
 
 /* Desliga as pegas de redimensionamento manual no Split Mode */
