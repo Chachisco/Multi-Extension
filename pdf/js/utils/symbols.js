@@ -1,10 +1,104 @@
 export const SYMBOL_CATEGORIES = [
-    { id: 'greek',     i18nKey: 'cat_greek',     label: 'Letras Gregas' },
-    { id: 'operators', i18nKey: 'cat_operators', label: 'Operadores & Cálculo' },
-    { id: 'relations', i18nKey: 'cat_relations', label: 'Relações' },
-    { id: 'logic',     i18nKey: 'cat_logic',     label: 'Lógica & Conjuntos' },
-    { id: 'arrows',    i18nKey: 'cat_arrows',    label: 'Setas' },
-    { id: 'sets',      i18nKey: 'cat_sets',      label: 'Conjuntos Numéricos & Geometria' }
+    { id: 'formatting', i18nKey: 'cat_formatting', label: 'Formatação & Texto' },
+    { id: 'greek',      i18nKey: 'cat_greek',      label: 'Letras Gregas' },
+    { id: 'operators',  i18nKey: 'cat_operators',  label: 'Operadores & Cálculo' },
+    { id: 'relations',  i18nKey: 'cat_relations',  label: 'Relações' },
+    { id: 'logic',      i18nKey: 'cat_logic',      label: 'Lógica & Conjuntos' },
+    { id: 'arrows',     i18nKey: 'cat_arrows',     label: 'Setas' },
+    { id: 'sets',       i18nKey: 'cat_sets',       label: 'Conjuntos Numéricos & Geometria' }
+];
+
+export const TEXT_FORMATS = [
+    {
+        id: 'fmt_bold',
+        name: 'Negrito',
+        labelHtml: '<strong>B</strong>',
+        cmd: '** **',
+        prefix: '**',
+        suffix: '**',
+        cat: 'formatting',
+        tags: ['bold', 'strong', 'negrito', 'markdown']
+    },
+    {
+        id: 'fmt_italic',
+        name: 'Itálico',
+        labelHtml: '<em>I</em>',
+        cmd: '* *',
+        prefix: '*',
+        suffix: '*',
+        cat: 'formatting',
+        tags: ['italic', 'italico', 'cursivo', 'markdown']
+    },
+    {
+        id: 'fmt_underline',
+        name: 'Sublinhado',
+        labelHtml: '<u>U</u>',
+        cmd: '__ __',
+        prefix: '__',
+        suffix: '__',
+        cat: 'formatting',
+        tags: ['underline', 'sublinhado', 'markdown']
+    },
+    {
+        id: 'fmt_highlight',
+        name: 'Realce',
+        labelHtml: '<mark class="latex-fmt-mark">H</mark>',
+        cmd: '== ==',
+        prefix: '==',
+        suffix: '==',
+        cat: 'formatting',
+        tags: ['highlight', 'destaque', 'realce', 'marcador', 'mark']
+    },
+    {
+        id: 'fmt_code',
+        name: 'Código inline',
+        labelHtml: '<code class="latex-fmt-code">&lt;/&gt;</code>',
+        cmd: '` `',
+        prefix: '`',
+        suffix: '`',
+        cat: 'formatting',
+        tags: ['code', 'codigo', 'inline', 'mono']
+    },
+    {
+        id: 'fmt_sub',
+        name: 'Subscrito',
+        labelHtml: 'x<sub>n</sub>',
+        cmd: '_{ }',
+        prefix: '_{',
+        suffix: '}',
+        cat: 'formatting',
+        tags: ['sub', 'subscrito', 'subscript', 'indice']
+    },
+    {
+        id: 'fmt_sup',
+        name: 'Sobrescrito',
+        labelHtml: 'x<sup>n</sup>',
+        cmd: '^{ }',
+        prefix: '^{',
+        suffix: '}',
+        cat: 'formatting',
+        tags: ['sup', 'sobrescrito', 'superscript', 'expoente', 'potencia']
+    },
+    {
+        id: 'fmt_todo',
+        name: 'Checklist (por fazer)',
+        labelHtml: '☐',
+        cmd: '[ ]',
+        prefix: '[ ] ',
+        suffix: '',
+        cat: 'formatting',
+        tags: ['checkbox', 'checklist', 'todo', 'tarefa', 'lista']
+    },
+    {
+        id: 'fmt_done',
+        name: 'Checklist (feito)',
+        labelHtml: '☑',
+        cmd: '[x]',
+        prefix: '[x] ',
+        suffix: '',
+        cat: 'formatting',
+        tags: ['checkbox', 'checklist', 'done', 'feito', 'concluido']
+    }
 ];
 
 export const LATEX_SYMBOLS = [

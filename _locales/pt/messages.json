@@ -112,6 +112,7 @@
 
   "latex_search_placeholder": { "message": "Pesquisar (ex: alpha, sum, seta)..." },
   "latex_cat_all": { "message": "Todos" },
+  "cat_formatting": { "message": "Formatação & Texto" },
   "cat_greek": { "message": "Letras Gregas" },
   "cat_operators": { "message": "Operadores & Cálculo" },
   "cat_relations": { "message": "Relações" },
@@ -122,6 +123,8 @@
   "latex_mode_cmd": { "message": "Código (\\alpha)" },
   "latex_no_results": { "message": "Nenhum símbolo encontrado." },
   "latex_click_hint": { "message": "Clique: inserir | Shift+Clique: alternar símbolo/código" },
+  "latex_format_hint": { "message": "Clique: aplicar na nota ativa (envolve texto selecionado)" },
+  "latex_format_needs_note": { "message": "Abre uma nota ou caixa de texto para aplicar formatação." },
   "latex_copied_fallback": { "message": "Copiado \"$1\" (abre uma nota para inserir diretamente)." },
   "latex_copy_failed": { "message": "Abre uma nota para inserir o símbolo ou copia manualmente." },
 

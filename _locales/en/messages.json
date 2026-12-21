@@ -112,6 +112,7 @@
 
   "latex_search_placeholder": { "message": "Search (e.g. alpha, sum, arrow)..." },
   "latex_cat_all": { "message": "All" },
+  "cat_formatting": { "message": "Formatting & Text" },
   "cat_greek": { "message": "Greek Letters" },
   "cat_operators": { "message": "Operators & Calculus" },
   "cat_relations": { "message": "Relations" },
@@ -122,6 +123,8 @@
   "latex_mode_cmd": { "message": "Code (\\alpha)" },
   "latex_no_results": { "message": "No symbols found." },
   "latex_click_hint": { "message": "Click: insert | Shift+Click: toggle symbol/code" },
+  "latex_format_hint": { "message": "Click: apply in active note (wraps selected text)" },
+  "latex_format_needs_note": { "message": "Open a note or text box to apply formatting." },
   "latex_copied_fallback": { "message": "Copied \"$1\" (open a note to insert directly)." },
   "latex_copy_failed": { "message": "Open a note to insert the symbol or copy manually." },
 
