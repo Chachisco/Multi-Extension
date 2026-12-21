@@ -219,16 +219,21 @@ async function downloadDocument(useSaveAs = false) {
         
         const name = sanitizeFilename(session.filename || document.title);
 
-        const downloadedFilename = await downloadAs(blob, name, useSaveAs);
-        if (!downloadedFilename) return;
+        const result = await downloadAs(blob, name, useSaveAs, {
+            existingHandle: useSaveAs ? null : session.fileHandle,
+            onHandle: useSaveAs ? null : handle => { session.fileHandle = handle; }
+        });
+        if (!result) return;
 
         await storageService.registerDocument(documentId, {
-            title: downloadedFilename,
+            title: result.filename,
             pageCount: session.pdfDoc.numPages
         });
 
-        if (useSaveAs) {
-            logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [downloadedFilename]));
+        if (!result.completed) {
+            logger.info(t('download_started', 'Transferência iniciada: $1', [result.filename]));
+        } else if (useSaveAs) {
+            logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [result.filename]));
         } else {
             logger.success(t('file_saved', 'Documento guardado com sucesso.'));
         }
@@ -248,8 +253,9 @@ async function exportDocumentWithNotes() {
         const blob = new Blob([data], { type: 'application/pdf' });
         const baseName = (session.filename || 'documento.pdf').replace(/\.pdf$/i, '');
 
-        const newFilename = await downloadAs(blob, `Exportado_${baseName}.pdf`, true);
-        newFilename = sanitizeFilename(newFilename)
+        const result = await downloadAs(blob, `Exportado_${baseName}.pdf`, true);
+        if (!result) return;
+        const newFilename = result.filename;
 
         await storageService.copyDocumentData(session.id, exportedDocumentId);
 
@@ -258,7 +264,11 @@ async function exportDocumentWithNotes() {
             pageCount: session.pdfDoc.numPages
         });
 
-        logger.success(t('notes_exported', 'Nova versão criada com notas copiadas: $1', [newFilename]));
+        if (!result.completed) {
+            logger.info(t('download_started', 'Transferência iniciada: $1', [newFilename]));
+        } else {
+            logger.success(t('notes_exported', 'Nova versão criada com notas copiadas: $1', [newFilename]));
+        }
     } catch (error) {
         logger.error(t('notes_export_failed', 'Não foi possível exportar o PDF com as notas.'), error);
     }
@@ -274,62 +284,54 @@ function sanitizeFilename(name) {
     return clean;
 }
 
-function downloadAs(blob, filename, saveAs) {
-    return new Promise(resolve => {
-        const safeFilename = sanitizeFilename(filename);
-        const url = URL.createObjectURL(blob);
-        
-        let downloadId = null;
-        let settled = false;
+async function downloadAs(blob, filename, saveAs, { existingHandle = null, onHandle = null } = {}) {
+    const safeFilename = sanitizeFilename(filename);
 
-        const finish = result => {
-            if (settled) return;
-            settled = true;
-            chrome.downloads.onChanged.removeListener(onChangedListener);
-            if (chrome.downloads.onDeterminingFilename) {
-                chrome.downloads.onDeterminingFilename.removeListener(determiningListener);
-            }
-            URL.revokeObjectURL(url);
-            resolve(result);
-        };
-
-        const determiningListener = (item, suggest) => {
-            if (item.id === downloadId) {
-                suggest({ filename: safeFilename, conflictAction: 'uniquify' });
-            }
-        };
-
-        if (chrome.downloads.onDeterminingFilename) {
-            chrome.downloads.onDeterminingFilename.addListener(determiningListener);
+    // 1. Guardar direto num ficheiro já escolhido nesta sessão (sobrescreve sem diálogo)
+    if (!saveAs && existingHandle) {
+        try {
+            const writable = await existingHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return { filename: sanitizeFilename(existingHandle.name || safeFilename), completed: true };
+        } catch (error) {
+            onHandle?.(null);
+            logger.warn('Não foi possível sobrescrever o ficheiro anterior; a pedir novo destino.', error);
         }
+    }
 
-        const onChangedListener = delta => {
-            if (delta.id !== downloadId) return;
-            if (delta.state?.current === 'interrupted') finish(null);
-            if (delta.state?.current === 'complete') {
-                chrome.downloads.search({ id: downloadId }, items => {
-                    const finalPath = items?.[0]?.filename;
-                    const finalName = finalPath ? finalPath.split(/[\\/]/).pop() : safeFilename;
-                    finish(finalName);
-                });
-            }
-        };
+    // 2. Seletor nativo (File System Access API): aguarda gravação real no disco e evita conflitos com FDM
+    if (typeof window.showSaveFilePicker === 'function') {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: safeFilename,
+                types: [{
+                    description: 'PDF Document',
+                    accept: { 'application/pdf': ['.pdf'] }
+                }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            if (!saveAs) onHandle?.(handle);
+            return { filename: sanitizeFilename(handle.name || safeFilename), completed: true };
+        } catch (error) {
+            if (error?.name === 'AbortError') return null; // Utilizador cancelou o diálogo
+            logger.warn('Não foi possível abrir o seletor nativo; a usar transferência direta.', error);
+        }
+    }
 
-        chrome.downloads.onChanged.addListener(onChangedListener);
-
-        chrome.downloads.download({
-            url: url,
-            filename: safeFilename,
-            saveAs: saveAs
-        }, id => {
-            if (chrome.runtime.lastError || !id) {
-                logger.error('O browser não iniciou o download.', chrome.runtime.lastError?.message || 'Sem ID.');
-                finish(null);
-                return;
-            }
-            downloadId = id;
-        });
-    });
+    // 3. Fallback (browsers sem showSaveFilePicker): <a download> mantém o nome certo mesmo com FDM ativo
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = safeFilename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return { filename: safeFilename, completed: false };
 }
 
 async function handleMergePDF(newPdfBytes, insertAtPage) {
@@ -473,13 +475,17 @@ async function handleBurnInPreview() {
         modals.openBurnInPreview(previewUrl, () => {
             if (!confirmSignedPdfExport(session)) return;
             downloadAs(blob, `BurnIn_${document.title}`, true)
-                .then(async downloadedFilename => {
-                    if (!downloadedFilename) return;
+                .then(async result => {
+                    if (!result) return;
                     await storageService.registerDocument(documentId, {
-                        title: downloadedFilename,
+                        title: result.filename,
                         pageCount: session.pdfDoc.numPages
                     });
-                    logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [downloadedFilename]));
+                    if (!result.completed) {
+                        logger.info(t('download_started', 'Transferência iniciada: $1', [result.filename]));
+                    } else {
+                        logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [result.filename]));
+                    }
                 })
                 .catch(error => logger.error(t('save_failed', 'Erro ao guardar o documento.'), error));
         });
