@@ -1,0 +1,12 @@
+# Exclui ficheiros de desenvolvimento/testes do "Source code (zip)" do GitHub e de `git archive`
+/tests export-ignore
+/tests/** export-ignore
+/docs export-ignore
+/docs/** export-ignore
+/scripts export-ignore
+/scripts/** export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/playwright.config.mjs export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
