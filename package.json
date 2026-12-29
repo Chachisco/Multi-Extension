@@ -1,0 +1,14 @@
+{
+  "name": "multi-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PDF Viewer & Better Web Search extension",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
