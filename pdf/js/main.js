@@ -9,6 +9,7 @@ import { Sidebar } from './ui/Sidebar.js';
 import { Overlays } from './ui/Overlays.js';
 import { Modals, modals } from './ui/Modals.js';
 import { jumpTo } from './utils/navigation.js';
+import { parseRichText, formatPlainText, hasRichFormatting, parseHtmlToRichLines } from './utils/formatting.js';
 
 // Expõe auxiliares no objeto global (para compatibilidade e debugging)
 window.pdfViewerState = appState;
@@ -219,16 +220,21 @@ async function downloadDocument(useSaveAs = false) {
         
         const name = sanitizeFilename(session.filename || document.title);
 
-        const downloadedFilename = await downloadAs(blob, name, useSaveAs);
-        if (!downloadedFilename) return;
+        const result = await downloadAs(blob, name, useSaveAs, {
+            existingHandle: useSaveAs ? null : session.fileHandle,
+            onHandle: useSaveAs ? null : handle => { session.fileHandle = handle; }
+        });
+        if (!result) return;
 
         await storageService.registerDocument(documentId, {
-            title: downloadedFilename,
+            title: result.filename,
             pageCount: session.pdfDoc.numPages
         });
 
-        if (useSaveAs) {
-            logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [downloadedFilename]));
+        if (!result.completed) {
+            logger.info(t('download_started', 'Transferência iniciada: $1', [result.filename]));
+        } else if (useSaveAs) {
+            logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [result.filename]));
         } else {
             logger.success(t('file_saved', 'Documento guardado com sucesso.'));
         }
@@ -248,8 +254,9 @@ async function exportDocumentWithNotes() {
         const blob = new Blob([data], { type: 'application/pdf' });
         const baseName = (session.filename || 'documento.pdf').replace(/\.pdf$/i, '');
 
-        const newFilename = await downloadAs(blob, `Exportado_${baseName}.pdf`, true);
-        newFilename = sanitizeFilename(newFilename)
+        const result = await downloadAs(blob, `Exportado_${baseName}.pdf`, true);
+        if (!result) return;
+        const newFilename = result.filename;
 
         await storageService.copyDocumentData(session.id, exportedDocumentId);
 
@@ -258,7 +265,11 @@ async function exportDocumentWithNotes() {
             pageCount: session.pdfDoc.numPages
         });
 
-        logger.success(t('notes_exported', 'Nova versão criada com notas copiadas: $1', [newFilename]));
+        if (!result.completed) {
+            logger.info(t('download_started', 'Transferência iniciada: $1', [newFilename]));
+        } else {
+            logger.success(t('notes_exported', 'Nova versão criada com notas copiadas: $1', [newFilename]));
+        }
     } catch (error) {
         logger.error(t('notes_export_failed', 'Não foi possível exportar o PDF com as notas.'), error);
     }
@@ -274,62 +285,54 @@ function sanitizeFilename(name) {
     return clean;
 }
 
-function downloadAs(blob, filename, saveAs) {
-    return new Promise(resolve => {
-        const safeFilename = sanitizeFilename(filename);
-        const url = URL.createObjectURL(blob);
-        
-        let downloadId = null;
-        let settled = false;
+async function downloadAs(blob, filename, saveAs, { existingHandle = null, onHandle = null } = {}) {
+    const safeFilename = sanitizeFilename(filename);
 
-        const finish = result => {
-            if (settled) return;
-            settled = true;
-            chrome.downloads.onChanged.removeListener(onChangedListener);
-            if (chrome.downloads.onDeterminingFilename) {
-                chrome.downloads.onDeterminingFilename.removeListener(determiningListener);
-            }
-            URL.revokeObjectURL(url);
-            resolve(result);
-        };
-
-        const determiningListener = (item, suggest) => {
-            if (item.id === downloadId) {
-                suggest({ filename: safeFilename, conflictAction: 'uniquify' });
-            }
-        };
-
-        if (chrome.downloads.onDeterminingFilename) {
-            chrome.downloads.onDeterminingFilename.addListener(determiningListener);
+    // 1. Guardar direto num ficheiro já escolhido nesta sessão (sobrescreve sem diálogo)
+    if (!saveAs && existingHandle) {
+        try {
+            const writable = await existingHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return { filename: sanitizeFilename(existingHandle.name || safeFilename), completed: true };
+        } catch (error) {
+            onHandle?.(null);
+            logger.warn('Não foi possível sobrescrever o ficheiro anterior; a pedir novo destino.', error);
         }
+    }
 
-        const onChangedListener = delta => {
-            if (delta.id !== downloadId) return;
-            if (delta.state?.current === 'interrupted') finish(null);
-            if (delta.state?.current === 'complete') {
-                chrome.downloads.search({ id: downloadId }, items => {
-                    const finalPath = items?.[0]?.filename;
-                    const finalName = finalPath ? finalPath.split(/[\\/]/).pop() : safeFilename;
-                    finish(finalName);
-                });
-            }
-        };
+    // 2. Seletor nativo (File System Access API): aguarda gravação real no disco e evita conflitos com FDM
+    if (typeof window.showSaveFilePicker === 'function') {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: safeFilename,
+                types: [{
+                    description: 'PDF Document',
+                    accept: { 'application/pdf': ['.pdf'] }
+                }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            if (!saveAs) onHandle?.(handle);
+            return { filename: sanitizeFilename(handle.name || safeFilename), completed: true };
+        } catch (error) {
+            if (error?.name === 'AbortError') return null; // Utilizador cancelou o diálogo
+            logger.warn('Não foi possível abrir o seletor nativo; a usar transferência direta.', error);
+        }
+    }
 
-        chrome.downloads.onChanged.addListener(onChangedListener);
-
-        chrome.downloads.download({
-            url: url,
-            filename: safeFilename,
-            saveAs: saveAs
-        }, id => {
-            if (chrome.runtime.lastError || !id) {
-                logger.error('O browser não iniciou o download.', chrome.runtime.lastError?.message || 'Sem ID.');
-                finish(null);
-                return;
-            }
-            downloadId = id;
-        });
-    });
+    // 3. Fallback (browsers sem showSaveFilePicker): <a download> mantém o nome certo mesmo com FDM ativo
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = safeFilename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    return { filename: safeFilename, completed: false };
 }
 
 async function handleMergePDF(newPdfBytes, insertAtPage) {
@@ -473,13 +476,17 @@ async function handleBurnInPreview() {
         modals.openBurnInPreview(previewUrl, () => {
             if (!confirmSignedPdfExport(session)) return;
             downloadAs(blob, `BurnIn_${document.title}`, true)
-                .then(async downloadedFilename => {
-                    if (!downloadedFilename) return;
+                .then(async result => {
+                    if (!result) return;
                     await storageService.registerDocument(documentId, {
-                        title: downloadedFilename,
+                        title: result.filename,
                         pageCount: session.pdfDoc.numPages
                     });
-                    logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [downloadedFilename]));
+                    if (!result.completed) {
+                        logger.info(t('download_started', 'Transferência iniciada: $1', [result.filename]));
+                    } else {
+                        logger.success(t('file_saved_as', 'Cópia nova guardada: $1', [result.filename]));
+                    }
                 })
                 .catch(error => logger.error(t('save_failed', 'Erro ao guardar o documento.'), error));
         });
@@ -500,6 +507,196 @@ function colorFromHex(hex, rgb) {
         parseInt(value.slice(3, 5), 16) / 255,
         parseInt(value.slice(5, 7), 16) / 255
     );
+}
+
+function canEncodeWinAnsi(font, text) {
+    try {
+        font.encodeText(text);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+const UNICODE_CANVAS_FONT_STACK = '"Segoe UI", "Cambria Math", "STIX Two Math", Helvetica, Arial, sans-serif';
+
+function getRunFont(run, baseFontSize) {
+    const size = run.sub || run.sup
+        ? Math.max(7, baseFontSize * 0.72)
+        : (run.code ? Math.max(8, baseFontSize * 0.92) : baseFontSize);
+    const family = run.code ? 'Consolas, "Courier New", monospace' : UNICODE_CANVAS_FONT_STACK;
+    const weight = run.bold ? 'bold ' : '';
+    const slant = run.italic ? 'italic ' : '';
+    return { font: `${slant}${weight}${size}px ${family}`, size };
+}
+
+function measureRunWidth(ctx, run, baseFontSize) {
+    ctx.font = getRunFont(run, baseFontSize).font;
+    const textW = ctx.measureText(run.text).width;
+    const extraPad = (run.code ? 4 : 0) + (run.highlight ? 2 : 0);
+    return textW + extraPad;
+}
+
+function wrapRichLines(ctx, logicalLines, baseFontSize, maxContentWidth) {
+    if (!maxContentWidth || maxContentWidth <= 0) return logicalLines;
+    const wrapped = [];
+
+    for (const runs of logicalLines) {
+        if (runs.length === 0) {
+            wrapped.push([]);
+            continue;
+        }
+        let currentLine = [];
+        let currentWidth = 0;
+
+        const pushToken = (tokenRun) => {
+            const tokenW = measureRunWidth(ctx, tokenRun, baseFontSize);
+            if (currentWidth + tokenW <= maxContentWidth || currentLine.length === 0) {
+                if (tokenW > maxContentWidth && currentLine.length === 0) {
+                    // Parte palavras demasiado compridas carácter a carácter
+                    let chunk = '';
+                    for (const ch of tokenRun.text) {
+                        const next = chunk + ch;
+                        const w = measureRunWidth(ctx, { ...tokenRun, text: next }, baseFontSize);
+                        if (w > maxContentWidth && chunk.length > 0) {
+                            currentLine.push({ ...tokenRun, text: chunk });
+                            wrapped.push(currentLine);
+                            currentLine = [];
+                            currentWidth = 0;
+                            chunk = ch;
+                        } else {
+                            chunk = next;
+                        }
+                    }
+                    if (chunk) {
+                        const remRun = { ...tokenRun, text: chunk };
+                        currentLine.push(remRun);
+                        currentWidth = measureRunWidth(ctx, remRun, baseFontSize);
+                    }
+                    return;
+                }
+                currentLine.push(tokenRun);
+                currentWidth += tokenW;
+                return;
+            }
+            wrapped.push(currentLine);
+            currentLine = [];
+            currentWidth = 0;
+            if (/^\s+$/.test(tokenRun.text)) return;
+            pushToken(tokenRun);
+        };
+
+        for (const run of runs) {
+            const tokens = run.text.match(/\S+|\s+/g) || [];
+            for (const token of tokens) {
+                pushToken({ ...run, text: token });
+            }
+        }
+        wrapped.push(currentLine);
+    }
+
+    return wrapped;
+}
+
+async function renderRichOverlayToPng({
+    html,
+    fontSize,
+    lineHeight,
+    textColor = '#1a1a1a',
+    align = 'left',
+    paddingX = 10,
+    paddingY = 10,
+    minWidth = 100,
+    maxWidth = null,
+    fixedWidth = null,
+    minHeight = 0,
+    bgColor = null,
+    borderColor = null,
+    scale = 3
+}) {
+    const measureCanvas = document.createElement('canvas');
+    const mCtx = measureCanvas.getContext('2d');
+
+    const logicalLines = parseHtmlToRichLines(html);
+    const wrapLimit = fixedWidth !== null
+        ? Math.max(20, fixedWidth - paddingX * 2)
+        : (maxWidth !== null ? Math.max(20, maxWidth - paddingX * 2) : null);
+    const wrappedLines = wrapRichLines(mCtx, logicalLines, fontSize, wrapLimit);
+
+    const lineWidths = wrappedLines.map(runs =>
+        runs.reduce((acc, run) => acc + measureRunWidth(mCtx, run, fontSize), 0)
+    );
+    const maxLineW = lineWidths.reduce((acc, w) => Math.max(acc, w), 0);
+
+    let boxWidth = fixedWidth ?? Math.max(minWidth, maxLineW + paddingX * 2);
+    if (maxWidth !== null) boxWidth = Math.min(maxWidth, boxWidth);
+    const boxHeight = Math.max(minHeight, Math.max(1, wrappedLines.length) * lineHeight + paddingY * 2);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil(boxWidth * scale));
+    canvas.height = Math.max(1, Math.ceil(boxHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    if (bgColor) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, boxWidth, boxHeight);
+    }
+    if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(0.5, 0.5, boxWidth - 1, boxHeight - 1);
+    }
+
+    ctx.textBaseline = 'top';
+
+    wrappedLines.forEach((runs, idx) => {
+        const lineW = lineWidths[idx];
+        let cursorX = paddingX;
+        if (align === 'center') cursorX = (boxWidth - lineW) / 2;
+        else if (align === 'right') cursorX = boxWidth - lineW - paddingX;
+
+        const baseY = paddingY + idx * lineHeight;
+
+        for (const run of runs) {
+            const { font, size } = getRunFont(run, fontSize);
+            ctx.font = font;
+            const textW = ctx.measureText(run.text).width;
+            const padL = (run.code ? 2 : 0) + (run.highlight ? 1 : 0);
+            const runW = textW + padL * 2;
+            const yOffset = run.sup ? -fontSize * 0.2 : (run.sub ? fontSize * 0.28 : 0);
+            const drawY = baseY + yOffset;
+
+            if (run.highlight) {
+                ctx.fillStyle = 'rgba(255, 215, 64, 0.6)';
+                ctx.fillRect(cursorX, drawY - 1, runW, size + 2);
+            }
+            if (run.code) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+                ctx.fillRect(cursorX, drawY - 1, runW, size + 2);
+            }
+
+            ctx.fillStyle = run.code ? '#b9770e' : (run.link ? '#0376db' : textColor);
+            ctx.fillText(run.text, cursorX + padL, drawY);
+
+            if (run.underline || run.link) {
+                ctx.strokeStyle = ctx.fillStyle;
+                ctx.lineWidth = Math.max(0.8, size * 0.08);
+                ctx.beginPath();
+                ctx.moveTo(cursorX + padL, drawY + size + 0.5);
+                ctx.lineTo(cursorX + padL + textW, drawY + size + 0.5);
+                ctx.stroke();
+            }
+
+            cursorX += runW;
+        }
+    });
+
+    const pngBlob = await new Promise((resolve, reject) => {
+        canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Falha ao gerar imagem PNG da anotação.'))), 'image/png');
+    });
+    const bytes = new Uint8Array(await pngBlob.arrayBuffer());
+    return { bytes, width: boxWidth, height: boxHeight };
 }
 
 async function drawStoredOverlays(pdfDoc) {
@@ -545,20 +742,42 @@ async function drawStoredOverlays(pdfDoc) {
         }
 
         for (const box of read('textboxes')) {
-            const text = box.text || '';
-            if (!text.trim()) continue;
+            const rawText = box.text || '';
+            if (!rawText.trim()) continue;
             const fontSize = Number(box.size) || 12;
             const boxWidth = Number.parseFloat(box.width) || 150;
             const x = box.x * width / 100;
             const y = height - box.y * height / 100;
-            const color = colorFromHex(box.color, PDFLib.rgb);
-            text.split('\n').forEach((line, lineIndex) => {
-                const lineWidth = font.widthOfTextAtSize(line, fontSize);
-                let drawX = x + 4;
-                if (box.align === 'center') drawX = x + (boxWidth - lineWidth) / 2;
-                if (box.align === 'right') drawX = x + boxWidth - lineWidth - 4;
-                page.drawText(line, { x: drawX, y: y - fontSize - lineIndex * fontSize * 1.2, size: fontSize, font, color });
-            });
+
+            const formattedHtml = parseRichText(rawText, { silent: true });
+            const plainText = formatPlainText(rawText);
+            const hasRichTags = hasRichFormatting(formattedHtml);
+            const lines = plainText.split('\n');
+
+            if (!hasRichTags && lines.every(line => canEncodeWinAnsi(font, line))) {
+                const color = colorFromHex(box.color, PDFLib.rgb);
+                lines.forEach((line, lineIndex) => {
+                    const lineWidth = font.widthOfTextAtSize(line, fontSize);
+                    let drawX = x + 4;
+                    if (box.align === 'center') drawX = x + (boxWidth - lineWidth) / 2;
+                    if (box.align === 'right') drawX = x + boxWidth - lineWidth - 4;
+                    page.drawText(line, { x: drawX, y: y - fontSize - lineIndex * fontSize * 1.2, size: fontSize, font, color });
+                });
+            } else {
+                const hexColor = /^#[\da-f]{6}$/i.test(box.color || '') ? box.color : '#000000';
+                const rendered = await renderRichOverlayToPng({
+                    html: formattedHtml,
+                    fontSize,
+                    lineHeight: fontSize * 1.2,
+                    textColor: hexColor,
+                    align: box.align || 'left',
+                    paddingX: 4,
+                    paddingY: 2,
+                    fixedWidth: boxWidth
+                });
+                const img = await pdfDoc.embedPng(rendered.bytes);
+                page.drawImage(img, { x, y: y - rendered.height, width: rendered.width, height: rendered.height });
+            }
         }
 
         if (noteExportType === 'none') continue;
@@ -566,7 +785,8 @@ async function drawStoredOverlays(pdfDoc) {
             if (note.isExportable === false || note.exportable === false) continue;
             const x = note.x * width / 100;
             const y = height - note.y * height / 100;
-            const noteText = note.text || 'Nota vazia';
+            const rawNoteText = note.text || 'Nota vazia';
+            const plainNoteText = formatPlainText(rawNoteText);
 
             if (noteExportType === 'native' && PDFLib.PDFHexString && PDFLib.PDFName) {
                 const toHex = text => {
@@ -580,7 +800,7 @@ async function drawStoredOverlays(pdfDoc) {
                     Type: 'Annot',
                     Subtype: 'Text',
                     Rect: [x, y - 20, x + 20, y],
-                    Contents: PDFLib.PDFHexString.of(toHex(noteText)),
+                    Contents: PDFLib.PDFHexString.of(toHex(plainNoteText)),
                     T: PDFLib.PDFHexString.of(toHex('UniPDF Pro')),
                     C: [0.99, 0.96, 0.2],
                     Name: PDFLib.PDFName.of('Comment'),
@@ -591,7 +811,9 @@ async function drawStoredOverlays(pdfDoc) {
                 continue;
             }
 
-            const lines = noteText.split(/\r?\n/).flatMap(line => {
+            const formattedHtml = parseRichText(rawNoteText, { silent: true });
+            const hasRichTags = hasRichFormatting(formattedHtml);
+            const lines = plainNoteText.split(/\r?\n/).flatMap(line => {
                 const chunks = [];
                 let remaining = line;
                 while (remaining.length > 35) {
@@ -603,24 +825,45 @@ async function drawStoredOverlays(pdfDoc) {
                 chunks.push(remaining);
                 return chunks;
             });
-            const boxWidth = Math.max(100, Math.min(220, Math.max(...lines.map(line => font.widthOfTextAtSize(line, 10))) + 20));
-            const boxHeight = Math.max(42, lines.length * 13 + 18);
-            page.drawRectangle({
-                x,
-                y: y - boxHeight,
-                width: boxWidth,
-                height: boxHeight,
-                color: colorFromHex(note.color, PDFLib.rgb),
-                borderColor: PDFLib.rgb(0.9, 0.7, 0),
-                borderWidth: 1
-            });
-            lines.forEach((line, lineIndex) => page.drawText(line, {
-                x: x + 10,
-                y: y - 20 - lineIndex * 13,
-                size: 10,
-                font,
-                color: PDFLib.rgb(0.1, 0.1, 0.1)
-            }));
+
+            if (!hasRichTags && lines.every(line => canEncodeWinAnsi(font, line))) {
+                const boxWidth = Math.max(100, Math.min(220, Math.max(...lines.map(line => font.widthOfTextAtSize(line, 10))) + 20));
+                const boxHeight = Math.max(42, lines.length * 13 + 18);
+                page.drawRectangle({
+                    x,
+                    y: y - boxHeight,
+                    width: boxWidth,
+                    height: boxHeight,
+                    color: colorFromHex(note.color, PDFLib.rgb),
+                    borderColor: PDFLib.rgb(0.9, 0.7, 0),
+                    borderWidth: 1
+                });
+                lines.forEach((line, lineIndex) => page.drawText(line, {
+                    x: x + 10,
+                    y: y - 20 - lineIndex * 13,
+                    size: 10,
+                    font,
+                    color: PDFLib.rgb(0.1, 0.1, 0.1)
+                }));
+            } else {
+                const bgHex = /^#[\da-f]{6}$/i.test(note.color || '') ? note.color : '#fff59d';
+                const rendered = await renderRichOverlayToPng({
+                    html: formattedHtml,
+                    fontSize: 10,
+                    lineHeight: 13,
+                    textColor: '#1a1a1a',
+                    align: 'left',
+                    paddingX: 10,
+                    paddingY: 9,
+                    minWidth: 100,
+                    maxWidth: 220,
+                    minHeight: 42,
+                    bgColor: bgHex,
+                    borderColor: '#e6b300'
+                });
+                const img = await pdfDoc.embedPng(rendered.bytes);
+                page.drawImage(img, { x, y: y - rendered.height, width: rendered.width, height: rendered.height });
+            }
         }
     }
 }

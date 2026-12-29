@@ -13,9 +13,9 @@
 }
 
 .cmd-msg {
-    background: rgba(30, 30, 30, 0.95);
-    border-left: 3px solid #0376db;
-    color: #eee;
+    background: color-mix(in srgb, var(--bg-surface) 95%, transparent);
+    border-left: 3px solid var(--accent);
+    color: var(--text-primary);
     padding: 10px 15px;
     border-radius: 4px;
     font-family: monospace;
@@ -28,9 +28,9 @@
     animation: cmdSlideIn 0.3s forwards cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.cmd-msg.error { border-left-color: #e51400; color: #ff9f9f; }
-.cmd-msg.warning { border-left-color: #f1c40f; color: #f9e79f; }
-.cmd-msg.success { border-left-color: #8be28b; color: #d5f5d5; }
+.cmd-msg.error { border-left-color: var(--danger); color: color-mix(in srgb, var(--danger) 40%, var(--text-strong)); }
+.cmd-msg.warning { border-left-color: var(--warning); color: color-mix(in srgb, var(--warning) 45%, var(--text-strong)); }
+.cmd-msg.success { border-left-color: var(--success); color: color-mix(in srgb, var(--success) 40%, var(--text-strong)); }
 
 .cmd-msg.fade-out {
     animation: cmdSlideOut 0.3s forwards ease-in;
@@ -45,19 +45,19 @@
 
 #btn-log-history {
     position: fixed; bottom: 15px; left: 7px; z-index: 10000;
-    background: #1e1e1e; border: 1px solid #444; color: #888;
+    background: var(--bg-surface); border: 1px solid var(--border-strong); color: var(--text-muted);
     width: 28px; height: 28px; border-radius: 4px; cursor: pointer;
     opacity: 0.15; transition: opacity 0.2s, color 0.2s, background 0.2s;
     display: flex; justify-content: center; align-items: center; padding: 0;
 }
 #btn-log-history:hover, #btn-log-history.active { 
-    opacity: 1; color: #fff; background: #333; 
+    opacity: 1; color: var(--text-strong); background: var(--bg-hover); 
 }
 #btn-log-history svg { width: 14px; height: 14px; }
 
 #log-history-panel {
     position: fixed; bottom: 45px; left: 12px; width: 450px; height: 300px;
-    background: #1e1e1e; border: 1px solid #444; border-radius: 6px;
+    background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 6px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 10000;
     display: flex; flex-direction: column; overflow: hidden;
     transition: opacity 0.2s, transform 0.2s;
@@ -68,16 +68,16 @@
 
 .log-header {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 12px; background: #252526; border-bottom: 1px solid #333;
-    color: #ddd; font-size: 12px; font-family: sans-serif;
+    padding: 8px 12px; background: var(--bg-panel); border-bottom: 1px solid var(--border-default);
+    color: var(--text-primary); font-size: 12px; font-family: sans-serif;
 }
-.log-header label { cursor: pointer; color: #aaa; }
-.log-header label:hover { color: #fff; }
+.log-header label { cursor: pointer; color: var(--text-secondary); }
+.log-header label:hover { color: var(--text-strong); }
 .log-header button { 
-    background: transparent; border: none; color: #888; cursor: pointer; padding: 2px;
+    background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 2px;
     display: flex; align-items: center; border-radius: 3px;
 }
-.log-header button:hover { color: #e51400; background: rgba(229, 20, 0, 0.1); }
+.log-header button:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .log-header button svg { width: 14px; height: 14px; }
 
 #log-content { 
@@ -90,54 +90,58 @@
     flex-direction: column; 
     gap: 2px; 
     scrollbar-width: thin; 
-    scrollbar-color: #555 #1e1e1e;
-    background: #1e1e1e;
+    scrollbar-color: var(--border-strong) var(--bg-surface);
+    background: var(--bg-surface);
 }
 .log-item { 
     padding: 4px 6px; 
-    border-bottom: 1px dashed #2d2d2d; 
+    border-bottom: 1px dashed var(--border-subtle); 
     word-wrap: break-word; 
     line-height: 1.4;
     cursor: pointer; 
-    color: #e0e0e0;
+    color: var(--text-primary);
     border-radius: 3px;
     transition: background 0.15s ease;
 }
 .log-item:hover, .log-item:focus-visible { 
-    background: #2a2d2e; 
+    background: var(--bg-hover); 
     outline: none; 
 }
 
 .log-item[data-copy-state="copied"] {
-    background: rgba(3, 118, 219, 0.25);
+    background: var(--accent-soft);
 }
 
 .log-badge {
     font-weight: bold;
     margin-right: 4px;
 }
-.log-badge.error   { color: #ff5252; }
-.log-badge.warning { color: #ffd740; }
-.log-badge.info    { color: #64b5f6; }
-.log-badge.success { color: #81c784; }
-.log-badge.debug   { color: #9e9e9e; }
+.log-badge.error   { color: color-mix(in srgb, var(--danger) 75%, var(--text-strong)); }
+.log-badge.warning { color: var(--warning); }
+.log-badge.info    { color: var(--accent-text); }
+.log-badge.success { color: var(--success); }
+.log-badge.debug   { color: var(--text-muted); }
 
 /* Hora e Ficheiro */
 .log-time { 
-    color: #888; 
+    color: var(--text-muted); 
     margin-right: 4px; 
 }
 .log-file { 
-    color: #90caf9; 
+    color: var(--accent-text); 
     margin-right: 6px; 
     word-break: break-all; 
 }
 
 .log-text { 
-    color: #eeeeee; 
+    color: var(--text-primary); 
 }
-.log-stack { margin: 5px 0 0; color: #aaa; white-space: pre-wrap; overflow-wrap: anywhere; }
 .log-stack {
-    max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
-    color: #ccc; font: inherit;
+    margin: 5px 0 0;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+    font: inherit;
 }

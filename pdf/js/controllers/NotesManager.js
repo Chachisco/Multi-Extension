@@ -43,7 +43,7 @@ export class NotesManager extends EventTarget {
                 const list = await this.loadNotesForPage(pageNum);
                 list.push(note);
                 await this.storage.savePageItems(this.documentId, pageNum, 'notes', list);
-                this._emitNotesChange();
+                this._emitNotesChange(true);
             }
         });
 
@@ -83,7 +83,7 @@ export class NotesManager extends EventTarget {
                     restored.splice(Math.min(idx, restored.length), 0, removed);
                     await this.storage.savePageItems(this.documentId, pageNum, 'notes', restored);
                     list.splice(0, list.length, ...restored);
-                    this._emitNotesChange();
+                    this._emitNotesChange(true);
                 },
                 redo: async () => {
                     await this.deleteNote(noteId, pageNum, false);
@@ -91,7 +91,7 @@ export class NotesManager extends EventTarget {
             });
         }
 
-        this._emitNotesChange();
+        this._emitNotesChange(true);
         return true;
     }
 

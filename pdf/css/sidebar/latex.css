@@ -1,0 +1,141 @@
+/* =========================================
+   Símbolos LaTeX e Formatação
+   ========================================= */
+.latex-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: -8px -8px 10px -8px;
+    padding: 8px;
+    position: sticky;
+    top: -8px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-default);
+    z-index: 10;
+}
+
+.latex-toolbar input,
+.latex-toolbar select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 12px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.latex-toolbar input:focus,
+.latex-toolbar select:focus {
+    border-color: var(--accent);
+}
+
+.latex-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin: 8px 0 5px 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.latex-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+}
+
+.latex-symbol-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: 5px;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.latex-symbol-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent);
+    color: var(--text-strong);
+}
+
+.latex-symbol-btn:active {
+    transform: scale(0.95);
+}
+
+.latex-symbol-char {
+    font-size: 17px;
+    line-height: 1.2;
+    font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+}
+
+.latex-symbol-cmd {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: monospace;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.latex-symbol-btn:hover .latex-symbol-cmd {
+    color: var(--accent-text);
+}
+
+.latex-symbol-btn.is-inserted {
+    border-color: var(--success);
+    background: color-mix(in srgb, var(--success) 16%, transparent);
+}
+
+.latex-symbol-char sub,
+.latex-symbol-char sup {
+    font-size: 10px;
+    line-height: 0;
+}
+
+.latex-fmt-mark {
+    background: color-mix(in srgb, var(--warning) 55%, transparent);
+    color: var(--text-strong);
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 14px;
+    font-family: sans-serif;
+    font-weight: 700;
+}
+
+.latex-fmt-code {
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--warning);
+}
+
+/* Modo compacto (grelha densa só com o símbolo) */
+#latex-view.latex-compact .latex-grid {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 4px;
+}
+
+#latex-view.latex-compact .latex-symbol-btn {
+    padding: 5px 2px;
+    gap: 0;
+    min-height: 34px;
+}
+
+#latex-view.latex-compact .latex-symbol-char {
+    font-size: 16px;
+}
+
+#latex-view.latex-compact .latex-symbol-cmd {
+    display: none;
+}

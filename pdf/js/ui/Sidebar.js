@@ -6,7 +6,7 @@ import {
     compileUserPattern
 } from '../services/ParserSettingsService.js';
 import { settingsService } from '../services/SettingsService.js';
-import { SYMBOL_CATEGORIES, LATEX_SYMBOLS } from '../utils/symbols.js';
+import { SYMBOL_CATEGORIES, LATEX_SYMBOLS, TEXT_FORMATS } from '../utils/symbols.js';
 import { jumpTo } from '../utils/navigation.js';
 import { logger } from '../services/LoggerService.js';
 import { t } from '../services/I18nService.js';
@@ -896,18 +896,24 @@ export class Sidebar {
         const selectedCategory = this.latexCategorySelect?.value || 'all';
 
         const categoryMap = new Map(SYMBOL_CATEGORIES.map(c => [c.id, c]));
+        const allItems = [
+            ...TEXT_FORMATS.map(item => ({ ...item, isFormat: true })),
+            ...LATEX_SYMBOLS
+        ];
 
-        const matchesSymbol = sym => {
-            if (selectedCategory !== 'all' && sym.cat !== selectedCategory) return false;
+        const matchesItem = item => {
+            if (selectedCategory !== 'all' && item.cat !== selectedCategory) return false;
             if (!query) return true;
 
-            const catInfo = categoryMap.get(sym.cat);
+            const catInfo = categoryMap.get(item.cat);
             const haystack = [
-                sym.name,
-                sym.cmd,
-                ...(sym.cmd_alt || []),
-                sym.char,
-                ...(sym.tags || []),
+                item.name,
+                item.cmd,
+                ...(item.cmd_alt || []),
+                item.char || '',
+                item.prefix || '',
+                item.suffix || '',
+                ...(item.tags || []),
                 catInfo ? t(catInfo.i18nKey, catInfo.label) : ''
             ].map(normalizeSearchText);
 
@@ -916,7 +922,7 @@ export class Sidebar {
             );
         };
 
-        const filtered = LATEX_SYMBOLS.filter(matchesSymbol);
+        const filtered = allItems.filter(matchesItem);
         this.latexContainer.innerHTML = '';
 
         if (filtered.length === 0) {
@@ -932,8 +938,8 @@ export class Sidebar {
             : SYMBOL_CATEGORIES.filter(c => c.id === selectedCategory);
 
         categoriesToRender.forEach(cat => {
-            const groupSymbols = filtered.filter(s => s.cat === cat.id);
-            if (groupSymbols.length === 0) return;
+            const groupItems = filtered.filter(s => s.cat === cat.id);
+            if (groupItems.length === 0) return;
 
             const title = document.createElement('div');
             title.className = 'latex-group-title';
@@ -942,29 +948,54 @@ export class Sidebar {
             const grid = document.createElement('div');
             grid.className = 'latex-grid';
 
-            groupSymbols.forEach(sym => {
+            groupItems.forEach(item => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'latex-symbol-btn';
-
-                const alts = sym.cmd_alt?.length ? ` (${sym.cmd_alt.join(', ')})` : '';
-                btn.title = `${sym.name} — ${sym.cmd}${alts}\n${t('latex_click_hint', 'Clique: inserir | Shift+Clique: alternar símbolo/código')}`;
+                btn.dataset.itemId = item.id;
 
                 const charSpan = document.createElement('span');
                 charSpan.className = 'latex-symbol-char';
-                charSpan.textContent = sym.char;
 
                 const cmdSpan = document.createElement('span');
                 cmdSpan.className = 'latex-symbol-cmd';
-                cmdSpan.textContent = sym.cmd;
+                cmdSpan.textContent = item.cmd;
+
+                if (item.isFormat) {
+                    const syntaxExample = item.suffix ? `${item.prefix}texto${item.suffix}` : item.prefix.trim();
+                    btn.title = `${item.name} — ${syntaxExample}\n${t('latex_format_hint', 'Clique: aplicar na nota ativa (envolve texto selecionado)')}`;
+                    charSpan.innerHTML = item.labelHtml;
+                    btn.addEventListener('click', () => this._applyTextFormat(item, btn));
+                } else {
+                    const alts = item.cmd_alt?.length ? ` (${item.cmd_alt.join(', ')})` : '';
+                    btn.title = `${item.name} — ${item.cmd}${alts}\n${t('latex_click_hint', 'Clique: inserir | Shift+Clique: alternar símbolo/código')}`;
+                    charSpan.textContent = item.char;
+                    btn.addEventListener('click', e => this._insertLatexSymbol(item, btn, e.shiftKey));
+                }
 
                 btn.append(charSpan, cmdSpan);
-                btn.addEventListener('click', e => this._insertLatexSymbol(sym, btn, e.shiftKey));
                 grid.appendChild(btn);
             });
 
             this.latexContainer.append(title, grid);
         });
+    }
+
+    _applyTextFormat(format, btnEl) {
+        btnEl.classList.add('is-inserted');
+        setTimeout(() => btnEl.classList.remove('is-inserted'), 320);
+
+        const detail = {
+            prefix: format.prefix,
+            suffix: format.suffix || '',
+            isFormat: true,
+            handled: false
+        };
+        window.dispatchEvent(new CustomEvent('insert-latex-symbol', { detail }));
+
+        if (!detail.handled) {
+            logger.info(t('latex_format_needs_note', 'Abre uma nota ou caixa de texto para aplicar formatação.'));
+        }
     }
 
     async _insertLatexSymbol(symbol, btnEl, invertMode = false) {

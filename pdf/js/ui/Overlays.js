@@ -283,13 +283,15 @@ export class Overlays {
         // Edição de Texto e Rich Text
         const rememberNoteTarget = () => {
             if (note.isLocked) return;
+            const { start, end } = this._getContentEditableSelectionOffsets(editor);
             this.lastEditableTarget = {
                 type: 'note',
                 el,
                 editor,
                 pageNum,
                 note,
-                caretOffset: this._getContentEditableCaretOffset(editor)
+                caretStart: start,
+                caretEnd: end
             };
         };
 
@@ -1703,24 +1705,25 @@ export class Overlays {
     }
 
     // =========================================================================
-    // 10. INSERÇÃO DE SÍMBOLOS LATEX EM NOTAS E CAIXAS DE TEXTO
+    // 10. INSERÇÃO DE SÍMBOLOS LATEX E FORMATAÇÃO EM NOTAS E CAIXAS DE TEXTO
     // =========================================================================
     _handleInsertLatexSymbol(event) {
-        const text = event.detail?.text;
-        if (!text) return;
+        const prefix = event.detail?.prefix ?? event.detail?.text ?? '';
+        const suffix = event.detail?.suffix ?? '';
+        if (!prefix && !suffix) return;
 
         const active = document.activeElement;
 
         // 1. Editor de sticky note atualmente focado
         if (active?.classList?.contains('note-editor') && active.isContentEditable) {
-            this._insertIntoNoteEditor(active, text, true);
+            this._insertIntoNoteEditor(active, prefix, suffix, true);
             event.detail.handled = true;
             return;
         }
 
         // 2. Caixa de texto livre atualmente focada
         if (active?.classList?.contains('free-text-input')) {
-            this._insertIntoTextarea(active, text);
+            this._insertIntoTextarea(active, prefix, suffix);
             event.detail.handled = true;
             return;
         }
@@ -1728,10 +1731,11 @@ export class Overlays {
         // 3. Último editor focado (ex: utilizador pesquisou no #latex-search com a nota aberta)
         const target = this.lastEditableTarget;
         if (target?.type === 'note' && target.el?.isConnected && target.el.classList.contains('active') && !target.note?.isLocked) {
-            const savedOffset = target.caretOffset;
+            const savedStart = target.caretStart ?? target.editor.innerText.length;
+            const savedEnd = target.caretEnd ?? savedStart;
             target.editor.focus();
-            this._setContentEditableCaretOffset(target.editor, savedOffset);
-            this._insertIntoNoteEditor(target.editor, text, true);
+            this._setContentEditableSelectionOffsets(target.editor, savedStart, savedEnd);
+            this._insertIntoNoteEditor(target.editor, prefix, suffix, true);
             event.detail.handled = true;
             return;
         }
@@ -1741,7 +1745,7 @@ export class Overlays {
             target.el.classList.add('is-editing');
             target.textarea.style.display = 'block';
             target.textarea.focus();
-            this._insertIntoTextarea(target.textarea, text, target.selectionStart, target.selectionEnd);
+            this._insertIntoTextarea(target.textarea, prefix, suffix, target.selectionStart, target.selectionEnd);
             event.detail.handled = true;
             return;
         }
@@ -1751,32 +1755,52 @@ export class Overlays {
         const openEditor = openNoteEl?.querySelector('.note-editor');
         if (openEditor && openEditor.isContentEditable) {
             openEditor.focus();
-            this._setContentEditableCaretOffset(openEditor, openEditor.innerText.length);
-            this._insertIntoNoteEditor(openEditor, text, true);
+            const endPos = openEditor.innerText.length;
+            this._setContentEditableSelectionOffsets(openEditor, endPos, endPos);
+            this._insertIntoNoteEditor(openEditor, prefix, suffix, true);
             event.detail.handled = true;
         }
     }
 
-    _insertIntoNoteEditor(editor, text, persist = true) {
+    _insertIntoNoteEditor(editor, prefix, suffix = '', persist = true) {
         const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
-            const range = sel.getRangeAt(0);
+        const hasLiveRange = Boolean(sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode));
+        const range = hasLiveRange ? sel.getRangeAt(0) : document.createRange();
+
+        let selectedText = '';
+        if (hasLiveRange) {
+            selectedText = range.toString();
             range.deleteContents();
-            const textNode = document.createTextNode(text);
-            range.insertNode(textNode);
-            range.setStartAfter(textNode);
-            range.collapse(true);
-            sel.removeAllRanges();
-            sel.addRange(range);
         } else {
-            const textNode = document.createTextNode(text);
-            editor.appendChild(textNode);
-            const range = document.createRange();
-            range.setStartAfter(textNode);
-            range.collapse(true);
-            sel?.removeAllRanges();
-            sel?.addRange(range);
+            range.selectNodeContents(editor);
+            range.collapse(false);
         }
+
+        const frag = document.createDocumentFragment();
+        const prefixNode = document.createTextNode(prefix);
+        frag.appendChild(prefixNode);
+
+        let lastNode = prefixNode;
+        if (selectedText) {
+            const midNode = document.createTextNode(selectedText);
+            frag.appendChild(midNode);
+            lastNode = midNode;
+        }
+        if (suffix) {
+            const suffixNode = document.createTextNode(suffix);
+            frag.appendChild(suffixNode);
+            lastNode = suffixNode;
+        }
+
+        range.insertNode(frag);
+
+        // Sem texto selecionado e com sufixo (ex: **|** ou _{|}): coloca o cursor no meio!
+        const caretAnchor = (!selectedText && suffix) ? prefixNode : lastNode;
+        const caretRange = document.createRange();
+        caretRange.setStartAfter(caretAnchor);
+        caretRange.collapse(true);
+        sel?.removeAllRanges();
+        sel?.addRange(caretRange);
 
         editor.dataset.raw = editor.innerText;
 
@@ -1787,7 +1811,9 @@ export class Overlays {
         const manager = this.state.currentSession?.notes;
 
         if (this.lastEditableTarget?.editor === editor) {
-            this.lastEditableTarget.caretOffset = this._getContentEditableCaretOffset(editor);
+            const { start, end } = this._getContentEditableSelectionOffsets(editor);
+            this.lastEditableTarget.caretStart = start;
+            this.lastEditableTarget.caretEnd = end;
         }
 
         if (persist && manager && noteId && Number.isInteger(pageNum) && pageNum > 0) {
@@ -1799,22 +1825,24 @@ export class Overlays {
         }
     }
 
-    _insertIntoTextarea(textarea, text, forcedStart = null, forcedEnd = null) {
+    _insertIntoTextarea(textarea, prefix, suffix = '', forcedStart = null, forcedEnd = null) {
         const start = forcedStart !== null ? forcedStart : (textarea.selectionStart ?? textarea.value.length);
         const end = forcedEnd !== null ? forcedEnd : (textarea.selectionEnd ?? start);
-        textarea.setRangeText(text, start, end, 'end');
+        const selectedText = textarea.value.slice(start, end);
+        const combined = `${prefix}${selectedText}${suffix}`;
+
+        textarea.setRangeText(combined, start, end, 'end');
+        if (!selectedText && suffix) {
+            const midPos = start + prefix.length;
+            textarea.setSelectionRange(midPos, midPos);
+        }
         textarea.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    _getContentEditableCaretOffset(editor) {
-        const sel = window.getSelection();
-        if (!sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) {
-            return editor.innerText.length;
-        }
-        const range = sel.getRangeAt(0);
+    _measureRangeOffset(editor, container, containerOffset) {
         const preRange = document.createRange();
         preRange.selectNodeContents(editor);
-        preRange.setEnd(range.startContainer, range.startOffset);
+        preRange.setEnd(container, containerOffset);
 
         const frag = preRange.cloneContents();
         let offset = 0;
@@ -1841,22 +1869,30 @@ export class Overlays {
         return offset;
     }
 
-    _setContentEditableCaretOffset(editor, targetOffset) {
+    _getContentEditableSelectionOffsets(editor) {
         const sel = window.getSelection();
-        if (!sel) return;
+        if (!sel || sel.rangeCount === 0 || !editor.contains(sel.anchorNode)) {
+            const len = editor.innerText.length;
+            return { start: len, end: len };
+        }
+        const range = sel.getRangeAt(0);
+        const start = this._measureRangeOffset(editor, range.startContainer, range.startOffset);
+        const end = range.collapsed
+            ? start
+            : this._measureRangeOffset(editor, range.endContainer, range.endOffset);
+        return { start, end };
+    }
 
+    _resolveDomPointAtOffset(editor, targetOffset) {
         const maxLen = editor.innerText.length;
         let remaining = Math.max(0, Math.min(Number(targetOffset) || 0, maxLen));
-        const range = document.createRange();
-        let placed = false;
+        let found = null;
 
         const walk = node => {
-            if (placed) return;
+            if (found) return;
             if (node.nodeType === Node.TEXT_NODE) {
                 if (remaining <= node.nodeValue.length) {
-                    range.setStart(node, remaining);
-                    range.collapse(true);
-                    placed = true;
+                    found = { node, offset: remaining };
                     return;
                 }
                 remaining -= node.nodeValue.length;
@@ -1864,9 +1900,8 @@ export class Overlays {
             }
             if (node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR') {
                 if (remaining === 0) {
-                    range.setStartBefore(node);
-                    range.collapse(true);
-                    placed = true;
+                    const idx = [...node.parentNode.childNodes].indexOf(node);
+                    found = { node: node.parentNode, offset: idx };
                     return;
                 }
                 remaining -= 1;
@@ -1874,13 +1909,29 @@ export class Overlays {
             }
             for (const child of node.childNodes) {
                 walk(child);
-                if (placed) return;
+                if (found) return;
             }
         };
 
         walk(editor);
+        return found;
+    }
 
-        if (!placed) {
+    _setContentEditableSelectionOffsets(editor, startOffset, endOffset = startOffset) {
+        const sel = window.getSelection();
+        if (!sel) return;
+
+        const range = document.createRange();
+        const startPoint = this._resolveDomPointAtOffset(editor, startOffset);
+        const endPoint = endOffset === startOffset
+            ? startPoint
+            : this._resolveDomPointAtOffset(editor, endOffset);
+
+        if (startPoint) {
+            range.setStart(startPoint.node, startPoint.offset);
+            if (endPoint) range.setEnd(endPoint.node, endPoint.offset);
+            else range.collapse(true);
+        } else {
             range.selectNodeContents(editor);
             range.collapse(false);
         }
